@@ -1,7 +1,14 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
-import type { Colaborador, LoginCredentials } from "@/store/schemas";
+import AuthServer from "../store/AuthServer";
+
+import type {
+  Colaborador,
+  LoginCredentials,
+  TokenResponse,
+  TokenRefresh,
+} from "../store/schemas";
 
 /**
  * =============================================================================
@@ -63,7 +70,7 @@ interface AuthState {
   colaborador: Colaborador | null;
 
   /** The JWT authentication token. Null if not authenticated. */
-  token: string | null;
+  token: TokenResponse | null;
 
   /**
    * Current toast notification state
@@ -206,18 +213,19 @@ export const useAuthStore = create<AuthState>()(
       login: async (credentials) => {
         set({ isLoading: true, error: null });
         try {
-          //   const data = await AuthServer.login(credentials);
-          //   if (data && data.access_token) {
-          //     set({
-          //       colaborador: data.colaborador || null,
-          //       token: data.access_token,
-          //       isAuthenticated: true,
-          //       isHydrated: true, // Mark as hydrated after successful login
-          //       isLoading: false,
-          //     });
-          //   } else {
-          //     throw new Error("Login response did not include an access token.");
-          //   }
+          const data = await AuthServer.login(credentials);
+          if (data && data.access_token) {
+            const user = await AuthServer.fetchUser();
+
+            set({
+              token: data,
+              colaborador: user,
+              isAuthenticated: true,
+              isLoading: false,
+            });
+          } else {
+            throw new Error("Login response did not include an access token.");
+          }
         } catch (error) {
           set({
             ...initialState, // Reset state on failure
@@ -246,12 +254,19 @@ export const useAuthStore = create<AuthState>()(
 
         try {
           const { token } = get();
+          const { colaborador } = get();
+
+          const tokenData: TokenRefresh = {
+            user_id: colaborador?.id ? parseInt(colaborador.id) : 0,
+            access_token: token?.access_token || "",
+            refresh_token: token?.refresh_token || "",
+          };
 
           // Only attempt server revocation if we have a token
           // This is a best-effort operation - we'll clear local state regardless
           if (token) {
             try {
-              //   await AuthServer.logout({ token });
+                await AuthServer.logout({ token: tokenData });
             } catch (error) {
               // Silent fail - token revocation is non-critical for logout
               // User is logging out anyway, so local state will be cleared
