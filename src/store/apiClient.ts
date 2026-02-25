@@ -57,7 +57,7 @@ apiClient.interceptors.request.use(
     }
 
     // Add request logging in development
-    if (import.meta.env.MODE === "development") {
+    if (import.meta.env.VITE_ENV_MODE === "development") {
       console.log(
         `🔄 API Request: ${config.method?.toUpperCase()} ${config.url}`
       );
@@ -100,7 +100,7 @@ const extractErrorCode = (data: unknown): string | undefined => {
 apiClient.interceptors.response.use(
   (response: AxiosResponse) => {
     // Log successful responses in development
-    if (import.meta.env.MODE === "development") {
+    if (import.meta.env.VITE_ENV_MODE === "development") {
       const duration =
         new Date().getTime() -
         (response.config.metadata?.startTime?.getTime() || 0);
