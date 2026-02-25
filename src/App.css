@@ -1,0 +1,47 @@
+/* ================================================================
+   ROOT LAYOUT
+   Tablet-first: 768px–1024px as baseline
+   ================================================================ */
+
+/* Navbar width tokens — must stay in sync with navbar/style.module.css */
+:root {
+  --navbar-width: 70px;        /* default & tablet */
+  --navbar-width-sm: 64px;     /* ≤ 768px (phones) */
+}
+
+#root {
+  display: flex;
+  min-height: 100dvh; /* dvh accounts for tablet browser chrome / on-screen keyboard */
+  height: 100dvh;
+  overflow: hidden;   /* prevent double scrollbars; sections handle their own scroll */
+}
+
+/* ===========================
+   Main content area
+   margin-left is driven by the inline style in App.tsx;
+   these rules act as a safe fallback when the navbar is visible.
+   =========================== */
+.app-content {
+  width: 100%;
+  min-height: 100dvh;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  transition: margin-left 0.3s ease;
+}
+
+/* Small phones (≤ 480px) */
+@media (max-width: 480px) {
+  .app-content {
+    /* navbar collapses to 64px on phones — match the fallback */
+    --navbar-width: var(--navbar-width-sm);
+  }
+}
+
+/* Tablets portrait (768px–1024px) — PRIMARY TARGET */
+@media (min-width: 768px) and (max-width: 1024px) {
+  .app-content {
+    /* tablet: navbar stays 70px; no override needed,
+       but declared explicitly for clarity */
+    --navbar-width: 70px;
+  }
+}
