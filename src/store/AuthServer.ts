@@ -31,12 +31,13 @@ class AuthServer {
       formData.append("client_id", import.meta.env.VITE_APP_AUTH0_CLIENT_ID);
       formData.append("client_secret", import.meta.env.VITE_APP_CLIENT_SECRET);
       const response = await apiClient.post<TokenResponse>(
-        "/o/token/",
+        "/o/token",
         formData,
         {
           baseURL: "",
           headers: {
             "Content-Type": "application/x-www-form-urlencoded",
+            "Accept": "application/json",
           },
         },
       );
@@ -56,7 +57,10 @@ class AuthServer {
   public async fetchUser(): Promise<Colaborador> {
     try {
       const response = await apiClient.get<Colaborador>(
-        `/o/me/`,
+        `/o/me`,
+        {
+          baseURL: "", // Use empty baseURL to ensure it goes to the proxy
+        }
       );
       return response.data;
     } catch (error) {
@@ -69,10 +73,11 @@ class AuthServer {
   public async logout({ token }: { token: TokenRefresh }): Promise<void> {
     try {
       // Call logout endpoint to invalidate token on the server
-      await apiClient.post("/o/logout/", token, {
+      await apiClient.post("/o/logout", token, {
         baseURL: "",
         headers: {
           "Content-Type": "application/x-www-form-urlencoded",
+          "Accept": "application/json",
         },
       });
 
