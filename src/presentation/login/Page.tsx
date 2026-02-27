@@ -1,14 +1,14 @@
 import { z } from "zod";
 import { useState } from "react";
 
-import CredentialForm from "../components/credential-form/CredentialForm";
-import SlideInEffect from "../animations/slide-in/SlideInEffect";
+import CredentialForm from "../../components/credential-form/CredentialForm";
+import SlideInEffect from "../../animations/slide-in/SlideInEffect";
 
 import style from "./style.module.css";
 
-import { useAuthStore } from "../store/useAuthStore";
-import type { LoginCredentials } from "../schemas/schemas";
-import { LoginCredentialsSchema } from "../schemas/schemas";
+import { useAuthStore } from "../../store/useAuthStore";
+import type { LoginCredentials } from "../../schemas/schemas";
+import { LoginCredentialsSchema } from "../../schemas/schemas";
 
 export default function LoginPage() {
   const { login, isAuthenticated, showToast } = useAuthStore();
