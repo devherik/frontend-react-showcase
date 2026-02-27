@@ -266,7 +266,7 @@ export const useAuthStore = create<AuthState>()(
           // This is a best-effort operation - we'll clear local state regardless
           if (token) {
             try {
-                await AuthServer.logout({ token: tokenData });
+              await AuthServer.logout({ token: tokenData });
             } catch (error) {
               // Silent fail - token revocation is non-critical for logout
               // User is logging out anyway, so local state will be cleared
@@ -281,7 +281,7 @@ export const useAuthStore = create<AuthState>()(
 
       hydrate: async () => {
         set({ isLoading: true, error: null });
-        const { token } = get();
+        const { token, colaborador } = get();
 
         if (!token) {
           set({ isAuthenticated: false, isHydrated: true, isLoading: false });
@@ -289,16 +289,24 @@ export const useAuthStore = create<AuthState>()(
         }
 
         try {
-          //   const tokenValidityStatus = await AuthServer.validateToken({ token });
-          //   if (!tokenValidityStatus?.active) {
-          //     // Token is invalid - clear state synchronously without API calls
-          //     console.warn("🔐 Token validation failed during hydration - clearing auth state");
-          //     get().clearAuthState();
-          //     set({ isHydrated: true, isLoading: false });
-          //   } else {
-          //     // Token is valid
-          //     set({ isAuthenticated: true, isHydrated: true, isLoading: false });
-          //   }
+          const data = await AuthServer.refreshToken({
+            access_token: token.access_token,
+            refresh_token: token.refresh_token?.toString() || "",
+            user_id: colaborador?.id ? parseInt(colaborador.id) : 0,
+          });
+
+          if (!data || !data.access_token) {
+            console.warn("🔐 No valid token found during hydration - clearing auth state");
+            get().clearAuthState();
+            set({ isAuthenticated: false, isHydrated: true, isLoading: false });
+            return;
+          }
+          set({
+            token,
+            isAuthenticated: true,
+            isHydrated: true,
+            isLoading: false,
+          });
         } catch (error) {
           // On validation error, assume invalid and clear synchronously
           console.error("❌ Token validation error during hydration:", error);

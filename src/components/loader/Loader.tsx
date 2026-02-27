@@ -1,6 +1,6 @@
 import React from "react";
-import logo_img from "@/assets/logos/p1-logo-small.png";
-import "./style.module.css";
+import logo_img from "../../assets/logos/p1-logo-small.png";
+import styles from "./style.module.css";
 
 // Type definition for component props (following Interface Segregation Principle)
 interface LoaderProps {
@@ -14,7 +14,7 @@ interface LoaderProps {
 
 /**
  * Loader Component
- *
+ * 
  * A full-screen loading overlay with animated logo.
  * Follows Clean Architecture principles:
  * - Single Responsibility: Only handles loading UI
@@ -24,8 +24,9 @@ interface LoaderProps {
 export default function Loader({
   message,
   size = 100,
-  overlayOpacity = 0.8,
+  overlayOpacity = 0.8
 }: LoaderProps): React.ReactElement {
+  
   // Inline styles for dynamic values (following Open/Closed Principle)
   const dynamicStyles: React.CSSProperties = {
     backgroundColor: `rgba(255, 255, 255, ${overlayOpacity})`,
@@ -36,20 +37,24 @@ export default function Loader({
   };
 
   return (
-    <div
-      className="loadingContainer"
+    <div 
+      className={styles.loadingContainer}
       style={dynamicStyles}
       role="progressbar"
       aria-label="Loading content"
     >
-      <div className="loaderContent">
-        <img
-          className="loadingLogo"
-          src={logo_img}
+      <div className={styles.loaderContent}>
+        <img 
+          className={styles.loadingLogo} 
+          src={logo_img} 
           alt="Company logo"
           style={logoStyles}
         />
-        {message && <p className="loadingMessage">{message}</p>}
+        {message && (
+          <p className={styles.loadingMessage}>
+            {message}
+          </p>
+        )}
       </div>
     </div>
   );
