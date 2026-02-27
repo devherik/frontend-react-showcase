@@ -1,14 +1,14 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
-import AuthServer from "../store/AuthServer";
+import AuthServer from "../server/AuthServer";
 
 import type {
   Colaborador,
   LoginCredentials,
   TokenResponse,
   TokenRefresh,
-} from "../store/schemas";
+} from "../schemas/schemas";
 
 /**
  * =============================================================================

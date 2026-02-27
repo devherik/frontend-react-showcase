@@ -1,7 +1,7 @@
-import apiClient, { type ApiError } from "../store/apiClient";
+import apiClient, { type ApiError } from "./apiClient";
 
-import type { TokenRefresh, TokenResponse } from "../store/schemas";
-import type { Colaborador } from "../store/schemas";
+import type { TokenRefresh, TokenResponse } from "../schemas/schemas";
+import type { Colaborador } from "../schemas/schemas";
 
 class AuthServer {
   static instance: AuthServer;
