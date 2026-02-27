@@ -214,6 +214,7 @@ export const useAuthStore = create<AuthState>()(
         set({ isLoading: true, error: null });
         try {
           const data = await AuthServer.login(credentials);
+          set({ token: data });
           if (data && data.access_token) {
             const user = await AuthServer.fetchUser();
 
@@ -296,7 +297,9 @@ export const useAuthStore = create<AuthState>()(
           });
 
           if (!data || !data.access_token) {
-            console.warn("🔐 No valid token found during hydration - clearing auth state");
+            console.warn(
+              "🔐 No valid token found during hydration - clearing auth state",
+            );
             get().clearAuthState();
             set({ isAuthenticated: false, isHydrated: true, isLoading: false });
             return;

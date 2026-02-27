@@ -73,7 +73,7 @@ class AuthServer {
 
   public async refreshToken(token: TokenRefresh): Promise<TokenResponse> {
     try {
-      const response = await apiClient.get<TokenResponse>(`/o/refresh`, {
+      const response = await apiClient.post<TokenResponse>(`/o/refresh`, {
         baseURL: "", // Use empty baseURL to ensure it goes to the proxy
         data: token, // Pass the token in the request body
         headers: {
