@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 
 import CredentialForm from "../../components/credential-form/CredentialForm";
 import SlideInEffect from "../../animations/slide-in/SlideInEffect";
@@ -12,6 +13,8 @@ import { LoginCredentialsSchema } from "../../schemas/schemas";
 
 export default function LoginPage() {
   const { login, isAuthenticated, showToast } = useAuthStore();
+  
+  const navigate = useNavigate();
 
   const [validating, setValidating] = useState(false);
   const [credentials, setCredentials] = useState<LoginCredentials>({
@@ -52,6 +55,22 @@ export default function LoginPage() {
       setValidating(false);
     }
   };
+
+  useEffect(() => {
+    const checkAuthAndRedirect = async () => {
+      try {
+        const user = await useAuthStore.getState().getCurrentUser();
+        if (user) {
+          showToast(`Bem vindo de volta!`, "success");
+          navigate("/dashboard", { replace: true });
+        }
+      } catch (error) {
+        console.error("Error fetching current user:", error);
+      }
+    };
+
+    checkAuthAndRedirect();
+  }, [navigate, showToast]);
 
   return (
     <SlideInEffect duration={0.5}>

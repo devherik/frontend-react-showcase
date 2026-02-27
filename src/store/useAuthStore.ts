@@ -178,6 +178,9 @@ interface AuthState {
    */
   hydrate: () => void;
 
+  /** Fetches the current authenticated user's data from the server. */
+  getCurrentUser: () => Promise<Colaborador | null>;
+
   /** Clears any existing authentication error message. */
   clearError: () => void;
 }
@@ -358,6 +361,26 @@ export const useAuthStore = create<AuthState>()(
             visible: false,
           },
         });
+      },
+
+      getCurrentUser: async () => {
+        set({ isLoading: true, error: null });
+        try {
+          const { token } = get();
+          if (!token) {
+            return Promise.resolve(null);
+          }
+          return await AuthServer.fetchUser().then((user) => {
+            set({ colaborador: user, isLoading: false, isHydrated: true });
+            return user;
+          });
+        } catch (error) {
+          set({
+            ...initialState, // Reset state on failure
+            error: error instanceof Error ? error.message : "Fetch user failed",
+          });
+          throw error;
+        }
       },
 
       clearError: () => {
