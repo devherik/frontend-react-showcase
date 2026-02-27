@@ -1,6 +1,6 @@
 import apiClient, { type ApiError } from "./apiClient";
 
-import type { TokenRefresh, TokenResponse } from "../schemas/schemas";
+import type { TokenRefresh, TokenResponse, Response } from "../schemas/schemas";
 import type { Colaborador } from "../schemas/schemas";
 
 class AuthServer {
@@ -71,15 +71,40 @@ class AuthServer {
     }
   }
 
+  public async validateAccess(token: TokenRefresh): Promise<Response> {
+    try {
+      const response = await apiClient.post<Response>(
+        `/o/token/validate`,
+        token,
+        {
+          baseURL: "",
+          headers: {
+            "Content-Type": "application/json",
+            Accept: "application/json",
+          },
+        },
+      );
+      return response.data;
+    } catch (error) {
+      const apiError = error as ApiError;
+      console.error("Error validating token:", apiError);
+      throw apiError;
+    }
+  }
+
   public async refreshToken(token: TokenRefresh): Promise<TokenResponse> {
     try {
-      const response = await apiClient.post<TokenResponse>(`/o/refresh`, token, {
-        baseURL: "", // Use empty baseURL to ensure it goes to the proxy
-        headers: {
-          "Content-Type": "application/json",
-          Accept: "application/json",
+      const response = await apiClient.post<TokenResponse>(
+        `/o/refresh`,
+        token,
+        {
+          baseURL: "", // Use empty baseURL to ensure it goes to the proxy
+          headers: {
+            "Content-Type": "application/json",
+            Accept: "application/json",
+          },
         },
-      });
+      );
       return response.data;
     } catch (error) {
       const apiError = error as ApiError;

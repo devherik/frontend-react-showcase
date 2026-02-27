@@ -176,7 +176,7 @@ interface AuthState {
    *
    * This should be called once when the application root component mounts.
    */
-  hydrate: () => void;
+  hydrate: () => Promise<void>;
 
   /** Fetches the current authenticated user's data from the server. */
   getCurrentUser: () => Promise<Colaborador | null>;
@@ -243,8 +243,9 @@ export const useAuthStore = create<AuthState>()(
         // Clear localStorage for all user-specific data
         localStorage.removeItem("auth-storage");
 
-        // Reset auth store to initial state
-        set(initialState);
+        // Reset auth store to initial state, but preserve isHydrated so the
+        // hydration lifecycle is not interrupted by a logout or forced clear.
+        set({ ...initialState, isHydrated: get().isHydrated });
       },
 
       logout: async () => {
@@ -293,13 +294,13 @@ export const useAuthStore = create<AuthState>()(
         }
 
         try {
-          const data = await AuthServer.refreshToken({
+          const data = await AuthServer.validateAccess({
             access_token: token.access_token,
             refresh_token: token.refresh_token?.toString() || "",
             user_id: colaborador?.id ? parseInt(colaborador.id) : 0,
           });
 
-          if (!data || !data.access_token) {
+          if (!data || data.code !== 200) {
             console.warn(
               "🔐 No valid token found during hydration - clearing auth state",
             );

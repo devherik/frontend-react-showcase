@@ -25,7 +25,15 @@ export const TokenRefreshSchema = z.object({
     refresh_token: z.string(),
 });
 
+export const ResponseSchema = z.object({
+    code: z.number(),
+    status: z.string(),
+    message: z.string(),
+    data: z.any().optional(),
+});
+
 export type Colaborador = z.infer<typeof ColaboradorSchema>;
 export type LoginCredentials = z.infer<typeof LoginCredentialsSchema>;
 export type TokenResponse = z.infer<typeof TokenSchema>;
 export type TokenRefresh = z.infer<typeof TokenRefreshSchema>;
+export type Response = z.infer<typeof ResponseSchema>;

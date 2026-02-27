@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useState } from "react";
+import { Navigate } from "react-router-dom";
 
 import CredentialForm from "../../components/credential-form/CredentialForm";
 import SlideInEffect from "../../animations/slide-in/SlideInEffect";
@@ -10,11 +10,11 @@ import style from "./style.module.css";
 import { useAuthStore } from "../../store/useAuthStore";
 import type { LoginCredentials } from "../../schemas/schemas";
 import { LoginCredentialsSchema } from "../../schemas/schemas";
+import Loader from "../../components/loader/Loader";
 
 export default function LoginPage() {
   const { login, isAuthenticated, showToast } = useAuthStore();
-  
-  const navigate = useNavigate();
+  const isHydrated = useAuthStore((state) => state.isHydrated);
 
   const [validating, setValidating] = useState(false);
   const [credentials, setCredentials] = useState<LoginCredentials>({
@@ -56,36 +56,29 @@ export default function LoginPage() {
     }
   };
 
-  useEffect(() => {
-    const checkAuthAndRedirect = async () => {
-      try {
-        const user = await useAuthStore.getState().getCurrentUser();
-        if (user) {
-          showToast(`Bem vindo de volta!`, "success");
-          navigate("/dashboard", { replace: true });
-        }
-      } catch (error) {
-        console.error("Error fetching current user:", error);
-      }
-    };
+  if (!isHydrated) {
+    return (
+      <div className="flex items-center justify-center h-screen">
+        <Loader size={100} message="Verificando autenticação..." />
+      </div>
+    );
+  }
 
-    checkAuthAndRedirect();
-  }, [navigate, showToast]);
+  if (isAuthenticated) {
+    return <Navigate to="/dashboard" replace />;
+  }
 
   return (
     <SlideInEffect duration={0.5}>
-      {isAuthenticated ? (
-        <div>User</div>
-      ) : (
-        <>
-          <div className={style.container}>
-            <form
-              className={style.main}
-              onSubmit={(e) => {
-                e.preventDefault();
-                handleLogin();
-              }}
-            >
+      <>
+        <div className={style.container}>
+          <form
+            className={style.main}
+            onSubmit={(e) => {
+              e.preventDefault();
+              handleLogin();
+            }}
+          >
               <span className={style.subtitle}>Informe suas credenciais</span>
               <CredentialForm
                 id="username"
@@ -106,16 +99,15 @@ export default function LoginPage() {
                   setCredentials({ ...credentials, password: value })
                 }
               />
-              <button type="submit" className={style.btn} disabled={validating}>
-                Entrar
-              </button>
-              <span className={style.support}>
-                Em caso de dúvidas, contate o suporte.
-              </span>
-            </form>
-          </div>
-        </>
-      )}
+            <button type="submit" className={style.btn} disabled={validating}>
+              Entrar
+            </button>
+            <span className={style.support}>
+              Em caso de dúvidas, contate o suporte.
+            </span>
+          </form>
+        </div>
+      </>
     </SlideInEffect>
   );
 }
