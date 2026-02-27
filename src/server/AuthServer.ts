@@ -37,7 +37,7 @@ class AuthServer {
           baseURL: "",
           headers: {
             "Content-Type": "application/x-www-form-urlencoded",
-            "Accept": "application/json",
+            Accept: "application/json",
           },
         },
       );
@@ -56,16 +56,35 @@ class AuthServer {
 
   public async fetchUser(): Promise<Colaborador> {
     try {
-      const response = await apiClient.get<Colaborador>(
-        `/o/me`,
-        {
-          baseURL: "", // Use empty baseURL to ensure it goes to the proxy
-        }
-      );
+      const response = await apiClient.get<Colaborador>(`/o/me`, {
+        baseURL: "", // Use empty baseURL to ensure it goes to the proxy
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+      });
       return response.data;
     } catch (error) {
       const apiError = error as ApiError;
       console.error("Error fetching user:", apiError);
+      throw apiError;
+    }
+  }
+
+  public async refreshToken(token: TokenRefresh): Promise<TokenResponse> {
+    try {
+      const response = await apiClient.get<TokenResponse>(`/o/refresh`, {
+        baseURL: "", // Use empty baseURL to ensure it goes to the proxy
+        data: token, // Pass the token in the request body
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+      });
+      return response.data;
+    } catch (error) {
+      const apiError = error as ApiError;
+      console.error("Error refreshing token:", apiError);
       throw apiError;
     }
   }
@@ -77,7 +96,7 @@ class AuthServer {
         baseURL: "",
         headers: {
           "Content-Type": "application/x-www-form-urlencoded",
-          "Accept": "application/json",
+          Accept: "application/json",
         },
       });
 
