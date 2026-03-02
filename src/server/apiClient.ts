@@ -124,14 +124,12 @@ apiClient.interceptors.response.use(
       // Handle specific status codes
       switch (status) {
         case 401:
-          // Unauthorized - The token is invalid or expired.
-          // ACTION: Immediately update the global store.
-          console.warn("🔐 Authentication expired - triggering logout");
+          // Unauthorized - The session is invalid or expired.
+          // ACTION: Immediately clear the global store. We use clearAuthState
+          // instead of logout to avoid a network loop if the logout request itself returns 401.
+          console.warn("🔐 Authentication expired - clearing local state");
 
-          // We call the store directly. This updates 'isAuthenticated' to false.
-          // Since your UI subscribes to this state, the redirect will happen automatically.
-          useAuthStore.getState().logout();
-          useAuthStore.getState().isHydrated = true; // Ensure hydrated state
+          useAuthStore.getState().clearAuthState();
           useAuthStore.getState().showToast("Sessão expirada.", "warning");
           break;
 
