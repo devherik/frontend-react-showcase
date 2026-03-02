@@ -6,6 +6,7 @@
       "name": "single-auth-login",
       "dependencies": {
         "@azure/msal-browser": "^5.3.0",
+        "@azure/msal-react": "^5.0.5",
         "axios": "^1.13.5",
         "react": "^19.2.0",
         "react-dom": "^19.2.0",
@@ -38,6 +39,8 @@
     "@azure/msal-browser": ["@azure/msal-browser@5.3.0", "", { "dependencies": { "@azure/msal-common": "16.1.0" } }, "sha512-WqIN2GJe6H8OfmEiXjf8y+N0LedO6lkE3JeLZqEVurvoHoHltpl3gMyfKPycAfOgNMMmlukB6XUhbXDRRSdhEQ=="],
 
     "@azure/msal-common": ["@azure/msal-common@16.1.0", "", {}, "sha512-uiX0ChrRFbreXlPlDR8LwHKmZpJudDAr124iNWJKJ+b7MJUWXmvVU3idSi/c5lk1FwLVZeMxhQir3BGdV09I+g=="],
+
+    "@azure/msal-react": ["@azure/msal-react@5.0.5", "", { "peerDependencies": { "@azure/msal-browser": "^5.3.0", "react": "^19.2.1" } }, "sha512-T91rcHBP3ooc2Al5K7R68ew8NoH3NejodLQBa7EPlydR4e3iQ/oaHi7KNwcbgWJyDx1GqQoVZXRz/K05rSkRfw=="],
 
     "@babel/code-frame": ["@babel/code-frame@7.29.0", "", { "dependencies": { "@babel/helper-validator-identifier": "^7.28.5", "js-tokens": "^4.0.0", "picocolors": "^1.1.1" } }, "sha512-9NhCeYjq9+3uxgdtp20LSiJXJvN0FeCtNGpJxuMFZ1Kv3cWUNb6DOhJwUvcVCzKGR66cw4njwM6hrJLqgOwbcw=="],
 

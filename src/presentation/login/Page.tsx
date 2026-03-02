@@ -15,10 +15,13 @@ import msLogo from "../../assets/icons/microsoft.png";
 import { useAuthStore } from "../../store/useAuthStore";
 
 import Loader from "../../components/loader/Loader";
+import { useMicrosoftLogin } from "../../hooks/useMicrosoftLogin";
 
 export default function LoginPage() {
   const { login, isAuthenticated, showToast } = useAuthStore();
   const isHydrated = useAuthStore((state) => state.isHydrated);
+
+  const { handleMicrosoftLogin, isMsLoading } = useMicrosoftLogin();
 
   const [validating, setValidating] = useState(false);
   const [credentials, setCredentials] = useState<LoginCredentials>({
@@ -58,6 +61,26 @@ export default function LoginPage() {
       showToast("Tivemos um problema inesperado.", "error");
       setValidating(false);
     }
+  };
+
+  const handleMicrosoftLoginClick = async () => {
+    await handleMicrosoftLogin()
+      .then((data) => {
+        console.log("Microsoft login successful:", data);
+        showToast(
+          `Login com Microsoft realizado com sucesso! ${data}`,
+          "success",
+        );
+      })
+      .catch((error) => {
+        showToast(
+          error instanceof Error
+            ? error.message
+            : "Erro ao fazer login com Microsoft.",
+          "error",
+        );
+        console.error("Error during Microsoft login:", error);
+      });
   };
 
   if (!isHydrated) {
@@ -109,10 +132,8 @@ export default function LoginPage() {
             <button
               type="button"
               className={style.btn}
-              onClick={() => {
-                window.location.href = "/auth/microsoft";
-              }}
-              disabled={validating}
+              onClick={handleMicrosoftLoginClick}
+              disabled={isMsLoading}
             >
               <img src={msLogo} alt="Microsoft Logo" className={style.msLogo} />
               Entrar com Microsoft
