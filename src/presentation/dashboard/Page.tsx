@@ -18,7 +18,7 @@ export default function DashboardPage() {
       <Loader message="Buscando seus dados..." />
     );
   }
-  
+
   console.log("Colaborador:", colaborador);
 
   return (
@@ -26,7 +26,7 @@ export default function DashboardPage() {
       <SlideInEffect duration={0.5}>
         <header className={style.header}>
           <div className={style.headerTop}>
-            <img className={style.logoRci} src={rciLogo} alt="RCI Logo" />
+            <img className={style.logo} src={rciLogo} alt="Logo" />
             <PageTitle title="" subtitle={`Olá, ${colaborador?.first_name}.`} />
           </div>
         </header>

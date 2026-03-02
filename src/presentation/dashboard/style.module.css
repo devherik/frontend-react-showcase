@@ -47,7 +47,7 @@
   }
 }
 
-.logoRci {
+.logo {
   width: 80px;
   height: auto;
   align-self: center;
@@ -55,15 +55,15 @@
 }
 
 @media (min-width: 768px) {
-  .logoRci {
-    width: 120px;
+  .logo {
+    width: 80px;
     margin-bottom: 0.75rem;
   }
 }
 
 @media (min-width: 1024px) {
-  .logoRci {
-    width: 150px;
+  .logo {
+    width: 80px;
     margin-bottom: 1rem;
   }
 }
