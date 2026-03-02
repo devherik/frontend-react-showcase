@@ -1,5 +1,5 @@
 import React from "react";
-import logo_img from "../../assets/logos/p1-logo-small.png";
+import logo_img from "../../assets/logos/logo.png";
 import styles from "./style.module.css";
 
 // Type definition for component props (following Interface Segregation Principle)
