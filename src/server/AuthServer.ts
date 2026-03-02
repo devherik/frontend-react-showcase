@@ -6,7 +6,7 @@ import type { Colaborador } from "../schemas/schemas";
 class AuthServer {
   static instance: AuthServer;
 
-  private constructor() {}
+  private constructor() { }
 
   public static getInstance(): AuthServer {
     if (!AuthServer.instance) {
@@ -28,8 +28,6 @@ class AuthServer {
       formData.append("username", username);
       formData.append("password", password);
       formData.append("grant_type", "password");
-      formData.append("client_id", import.meta.env.VITE_APP_AUTH0_CLIENT_ID);
-      formData.append("client_secret", import.meta.env.VITE_APP_CLIENT_SECRET);
       const response = await apiClient.post<TokenResponse>(
         "/o/token",
         formData,
