@@ -2,10 +2,18 @@ import { z } from "zod";
 
 export const ColaboradorSchema = z.object({
     id: z.string(),
-    nome: z.string(),
+    username: z.string(),
     email: z.string(),
-    cargo: z.string(),
-    departamento: z.string(),
+    manager: z.boolean(),
+    full_name: z.string(),
+    first_name: z.string(),
+    last_name: z.string(),
+    unit: z.string().nullable(),
+    job: z.string().nullable(),
+    branche: z.string().nullable(),
+    cpf_cnpj: z.string().nullable(),
+    registration_number: z.string().nullable(),
+    profile_picture_url: z.string().optional(),
 });
 
 export const LoginCredentialsSchema = z.object({
