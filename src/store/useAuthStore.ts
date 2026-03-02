@@ -6,8 +6,6 @@ import AuthServer from "../server/AuthServer";
 import type {
   Colaborador,
   LoginCredentials,
-  TokenResponse,
-  TokenRefresh,
 } from "../schemas/schemas";
 
 /**
@@ -16,26 +14,21 @@ import type {
  * =============================================================================
  *
  * This Zustand store manages the complete authentication lifecycle, including
- * user state, token management, and authentication status.
+ * user state and authentication status.
  *
  * RESPONSIBILITIES (Single Responsibility Principle):
  * - Handling user login and logout
- * - Storing and managing the authentication token and user data
+ * - Storing and managing the user data
  * - Providing a single source of truth for authentication status
  * - Re-hydrating auth state on application startup
  *
  * ARCHITECTURE NOTES:
  * - This store is a critical part of the APPLICATION LAYER
  * - It delegates all API calls to the AuthServer (infrastructure layer)
- * - It uses Zustand's `persist` middleware as the single source for storage,
- *   eliminating direct localStorage calls from the actions.
- * - Token expiration is checked on hydration to ensure session validity.
+ * - It uses HTTP-only cookies for token management (handled by the browser).
  *
  * SECURITY CONSIDERATIONS:
- * - This implementation stores the JWT in localStorage. For higher security
- *   applications, consider using httpOnly cookies to mitigate XSS risks.
- * - The `jwt-decode` library is used for client-side token expiration checks.
- *   This is a UX enhancement; final validation should always occur on the server.
+ * - This implementation relies on httpOnly cookies to mitigate XSS risks.
  */
 
 // =============================================================================
@@ -69,9 +62,6 @@ interface AuthState {
   /** The authenticated user's data. Null if not authenticated. */
   colaborador: Colaborador | null;
 
-  /** The JWT authentication token. Null if not authenticated. */
-  token: TokenResponse | null;
-
   /**
    * Current toast notification state
    * LIMITATION: Only supports one toast at a time
@@ -81,7 +71,7 @@ interface AuthState {
 
   /**
    * Single source of truth for authentication status.
-   * True only if a valid, non-expired token exists.
+   * True only if a valid session exists.
    */
   isAuthenticated: boolean;
 
@@ -112,8 +102,8 @@ interface AuthState {
    *
    * PROCESS:
    * 1. Sets loading state.
-   * 2. Calls AuthServer.login to get token and user data.
-   * 3. On success, updates state with token, user, and sets isAuthenticated to true.
+   * 2. Calls AuthServer.login to establish session via cookie.
+   * 3. On success, fetches user data and sets isAuthenticated to true.
    * 4. On failure, sets an error message and ensures isAuthenticated is false.
    */
   login: (credentials: LoginCredentials) => Promise<void>;
@@ -122,19 +112,17 @@ interface AuthState {
    * Logs the user out and clears all authentication state.
    *
    * PROCESS:
-   * 1. Calls AuthServer.logout (optional, for server-side session invalidation).
+   * 1. Calls AuthServer.logout to clear server-side session/cookie.
    * 2. Resets the store to its initial, unauthenticated state.
    */
   logout: () => Promise<void>;
 
   /**
    * Synchronously clears all authentication state without making API calls.
-   * Used for error scenarios (401, token validation failures) to prevent loops.
+   * Used for error scenarios (401) to prevent loops.
    *
    * PROCESS:
-   * 1. Clears all user-specific stores.
-   * 2. Removes all localStorage entries.
-   * 3. Resets auth store to initial state.
+   * 1. Resets auth store to initial state.
    */
   clearAuthState: () => void;
 
@@ -144,35 +132,17 @@ interface AuthState {
    * @param message - The message to display to the user
    * @param type - The type of notification (default: "info")
    * @param duration - How long to display the toast in ms (default: 3000)
-   *
-   * BEHAVIOR:
-   * - Automatically dismisses after `duration` milliseconds
-   * - Replaces any existing toast (no queue)
-   * - Does NOT persist across page reloads
-   *
-   * EXAMPLES:
-   * ```tsx
-   * showToast("Tarefa criada com sucesso!", "success");
-   * showToast("Erro ao salvar dados", "error");
-   * showToast("Processando...", "info", 5000);
-   * ```
-   *
-   * LIMITATION:
-   * If called multiple times rapidly, only the last toast will be visible.
-   * Consider implementing a queue for production use.
    */
   showToast: (message: string, type?: ToastType, duration?: number) => void;
 
   /**
    * Hide the current toast immediately
-   * Useful for user-triggered dismissal or cleanup
    */
   hideToast: () => void;
 
   /**
    * Hydrates the store on app startup.
-   * Checks if a persisted token exists and is still valid.
-   * If the token is invalid or expired, it logs the user out.
+   * Checks if a valid session exists by fetching the current user.
    *
    * This should be called once when the application root component mounts.
    */
@@ -191,7 +161,6 @@ interface AuthState {
 
 const initialState = {
   colaborador: null,
-  token: null,
   isAuthenticated: false,
   isHydrated: false,
   isLoading: false,
@@ -216,20 +185,14 @@ export const useAuthStore = create<AuthState>()(
       login: async (credentials) => {
         set({ isLoading: true, error: null });
         try {
-          const data = await AuthServer.login(credentials);
-          set({ token: data });
-          if (data && data.access_token) {
-            const user = await AuthServer.fetchUser();
+          await AuthServer.login(credentials);
+          const user = await AuthServer.fetchUser();
 
-            set({
-              token: data,
-              colaborador: user,
-              isAuthenticated: true,
-              isLoading: false,
-            });
-          } else {
-            throw new Error("Login response did not include an access token.");
-          }
+          set({
+            colaborador: user,
+            isAuthenticated: true,
+            isLoading: false,
+          });
         } catch (error) {
           set({
             ...initialState, // Reset state on failure
@@ -240,11 +203,8 @@ export const useAuthStore = create<AuthState>()(
       },
 
       clearAuthState: () => {
-        // Clear localStorage for all user-specific data
-        localStorage.removeItem("auth-storage");
-
         // Reset auth store to initial state, but preserve isHydrated so the
-        // hydration lifecycle is not interrupted by a logout or forced clear.
+        // hydration lifecycle is not interrupted.
         set({ ...initialState, isHydrated: get().isHydrated });
       },
 
@@ -258,26 +218,7 @@ export const useAuthStore = create<AuthState>()(
         set({ isLoading: true, isLoggingOut: true, error: null });
 
         try {
-          const { token } = get();
-          const { colaborador } = get();
-
-          const tokenData: TokenRefresh = {
-            user_id: colaborador?.id ? parseInt(colaborador.id) : 0,
-            access_token: token?.access_token || "",
-            refresh_token: token?.refresh_token || "",
-          };
-
-          // Only attempt server revocation if we have a token
-          // This is a best-effort operation - we'll clear local state regardless
-          if (token) {
-            try {
-              await AuthServer.logout({ token: tokenData });
-            } catch (error) {
-              // Silent fail - token revocation is non-critical for logout
-              // User is logging out anyway, so local state will be cleared
-              console.warn("⚠️ Token revocation failed (non-critical):", error);
-            }
-          }
+          await AuthServer.logout();
         } finally {
           // Always clear state, even if server logout fails
           get().clearAuthState();
@@ -286,37 +227,25 @@ export const useAuthStore = create<AuthState>()(
 
       hydrate: async () => {
         set({ isLoading: true, error: null });
-        const { token, colaborador } = get();
-
-        if (!token) {
-          set({ isAuthenticated: false, isHydrated: true, isLoading: false });
-          return;
-        }
 
         try {
-          const data = await AuthServer.validateAccess({
-            access_token: token.access_token,
-            refresh_token: token.refresh_token?.toString() || "",
-            user_id: colaborador?.id ? parseInt(colaborador.id) : 0,
-          });
+          // Try to fetch user to check if cookie session is active
+          const user = await AuthServer.fetchUser();
 
-          if (!data || data.code !== 200) {
-            console.warn(
-              "🔐 No valid token found during hydration - clearing auth state",
-            );
-            get().clearAuthState();
+          if (!user) {
             set({ isAuthenticated: false, isHydrated: true, isLoading: false });
             return;
           }
+
           set({
-            token,
+            colaborador: user,
             isAuthenticated: true,
             isHydrated: true,
             isLoading: false,
           });
-        } catch (error) {
-          // On validation error, assume invalid and clear synchronously
-          console.error("❌ Token validation error during hydration:", error);
+        } catch (_error) {
+          // On validation error, assume session is invalid and clear
+          console.warn("🔐 Session check failed during hydration: ", _error);
           get().clearAuthState();
           set({ isHydrated: true, isLoading: false });
         }
@@ -327,7 +256,6 @@ export const useAuthStore = create<AuthState>()(
         type: ToastType = "info",
         duration: number = 3000,
       ) => {
-        // Show the toast
         set({
           toast: {
             message,
@@ -336,11 +264,7 @@ export const useAuthStore = create<AuthState>()(
           },
         });
 
-        // Auto-dismiss after duration
-        // NOTE: In production, store the timeout ID and clear it if component unmounts
-        // or if showToast is called again before the timeout completes
         setTimeout(() => {
-          // Only hide if the message hasn't changed (prevents hiding a new toast)
           const currentToast = get().toast;
           if (currentToast.message === message) {
             set({
@@ -367,10 +291,6 @@ export const useAuthStore = create<AuthState>()(
       getCurrentUser: async () => {
         set({ isLoading: true, error: null });
         try {
-          const { token } = get();
-          if (!token) {
-            return Promise.resolve(null);
-          }
           return await AuthServer.fetchUser().then((user) => {
             set({ colaborador: user, isLoading: false, isHydrated: true });
             return user;
@@ -390,9 +310,8 @@ export const useAuthStore = create<AuthState>()(
     }),
     {
       name: "auth-storage", // localStorage key
-      // Persist only the token and user data
+      // Persist only the user data
       partialize: (state) => ({
-        token: state.token,
         colaborador: state.colaborador,
       }),
     },

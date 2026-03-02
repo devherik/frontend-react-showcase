@@ -1,6 +1,5 @@
 import apiClient, { type ApiError } from "./apiClient";
 
-import type { TokenRefresh, TokenResponse, Response } from "../schemas/schemas";
 import type { Colaborador } from "../schemas/schemas";
 
 class AuthServer {
@@ -21,14 +20,15 @@ class AuthServer {
   }: {
     username: string;
     password: string;
-  }): Promise<TokenResponse> {
+  }): Promise<void> {
     try {
       // Prepare form data for OAuth2 password grant
       const formData = new URLSearchParams();
       formData.append("username", username);
       formData.append("password", password);
       formData.append("grant_type", "password");
-      const response = await apiClient.post<TokenResponse>(
+      
+      const response = await apiClient.post(
         "/o/token",
         formData,
         {
@@ -43,8 +43,6 @@ class AuthServer {
       if (response.status !== 200) {
         throw new Error("Failed to authenticate");
       }
-
-      return response.data;
     } catch (error) {
       const apiError = error as ApiError;
       console.error("Error logging in:", apiError);
@@ -69,77 +67,22 @@ class AuthServer {
     }
   }
 
-  public async validateAccess(token: TokenRefresh): Promise<Response> {
+  public async logout(): Promise<void> {
     try {
-      const response = await apiClient.post<Response>(
-        `/o/token/validate`,
-        token,
-        {
-          baseURL: "",
-          headers: {
-            "Content-Type": "application/json",
-            Accept: "application/json",
-          },
-        },
-      );
-      return response.data;
-    } catch (error) {
-      const apiError = error as ApiError;
-      console.error("Error validating token:", apiError);
-      throw apiError;
-    }
-  }
-
-  public async refreshToken(token: TokenRefresh): Promise<TokenResponse> {
-    try {
-      const response = await apiClient.post<TokenResponse>(
-        `/o/refresh`,
-        token,
-        {
-          baseURL: "", // Use empty baseURL to ensure it goes to the proxy
-          headers: {
-            "Content-Type": "application/json",
-            Accept: "application/json",
-          },
-        },
-      );
-      return response.data;
-    } catch (error) {
-      const apiError = error as ApiError;
-      console.error("Error refreshing token:", apiError);
-      throw apiError;
-    }
-  }
-
-  public async logout({ token }: { token: TokenRefresh }): Promise<void> {
-    try {
-      // Call logout endpoint to invalidate token on the server
-      await apiClient.post("/o/logout", token, {
+      // Call logout endpoint to invalidate session/cookie on the server
+      await apiClient.post("/o/logout", null, {
         baseURL: "",
         headers: {
-          "Content-Type": "application/x-www-form-urlencoded",
+          "Content-Type": "application/json",
           Accept: "application/json",
         },
       });
 
-      console.log("Token successfully revoked on the server.");
+      console.log("Session successfully cleared on the server.");
     } catch (error) {
       const apiError = error as ApiError;
       console.error("Error during server logout:", apiError);
-      // We still proceed to local cleanup even if server revocation fails,
-      // to ensure the user is logged out on the client-side.
-    } finally {
-      // This part is now handled by the Zustand store's reset mechanism,
-      // but leaving it here can be a fallback if the server is called directly.
-      this.clearLocalAuth();
     }
-  }
-
-  private clearLocalAuth(): void {
-    localStorage.removeItem("authToken");
-    localStorage.removeItem("tokenType");
-    localStorage.removeItem("tokenExpiration");
-    localStorage.removeItem("userInfo");
   }
 }
 
