@@ -1,4 +1,5 @@
 import { Navigate, useLocation } from "react-router-dom";
+import { useEffect } from "react";
 import Loader from "../loader/Loader";
 import { useAuthStore } from "../../store/useAuthStore";
 
@@ -16,6 +17,25 @@ export default function ProtectedRoute({
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const location = useLocation();
 
+  // Derive access before any early returns so hooks are always called in the
+  // same order (Rules of Hooks).
+  const hasAccess =
+    !allowedGroups || allowedGroups.length === 0
+      ? true
+      : // Replace `true` below with the real group check, e.g.:
+        // allowedGroups.some((groupId) => hasGroup(groupId))
+        true;
+
+  // Side effects must live in useEffect, never in the render body.
+  useEffect(() => {
+    if (isHydrated && isAuthenticated && !hasAccess) {
+      showToast(
+        "Acesso negado: você não tem permissão para ver esta página.",
+        "error",
+      );
+    }
+  }, [isHydrated, isAuthenticated, hasAccess, showToast]);
+
   // 1. Hydration Check: Don't do anything until we know the auth state
   if (!isHydrated) {
     return (
@@ -31,18 +51,8 @@ export default function ProtectedRoute({
   }
 
   // 3. Authorization Check: If specific groups are required
-  if (allowedGroups && allowedGroups.length > 0) {
-    // We check if the user has ANY of the allowed groups
-    // const hasAccess = allowedGroups.some((groupId) => hasGroup(groupId));
-    const hasAccess = true;
-
-    if (!hasAccess) {
-      showToast(
-        "Acesso negado: você não tem permissão para ver esta página.",
-        "error",
-      );
-      return <Navigate to="/dashboard" replace />;
-    }
+  if (!hasAccess) {
+    return <Navigate to="/dashboard" replace />;
   }
 
   // 4. Happy Path: User is authenticated and authorized (or no groups required)
