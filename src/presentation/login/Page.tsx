@@ -7,9 +7,13 @@ import SlideInEffect from "../../animations/slide-in/SlideInEffect";
 
 import style from "./style.module.css";
 
-import { useAuthStore } from "../../store/useAuthStore";
 import type { LoginCredentials } from "../../schemas/schemas";
 import { LoginCredentialsSchema } from "../../schemas/schemas";
+
+import msLogo from "../../assets/icons/microsoft.png";
+
+import { useAuthStore } from "../../store/useAuthStore";
+
 import Loader from "../../components/loader/Loader";
 
 export default function LoginPage() {
@@ -79,28 +83,39 @@ export default function LoginPage() {
               handleLogin();
             }}
           >
-              <span className={style.subtitle}>Informe suas credenciais</span>
-              <CredentialForm
-                id="username"
-                type="text"
-                label="Usuário"
-                value={credentials.username}
-                autoFocus
-                onChange={(value) =>
-                  setCredentials({ ...credentials, username: value })
-                }
-              />
-              <CredentialForm
-                id="password"
-                type="password"
-                label="Senha"
-                value={credentials.password}
-                onChange={(value) =>
-                  setCredentials({ ...credentials, password: value })
-                }
-              />
+            <span className={style.subtitle}>Informe suas credenciais</span>
+            <CredentialForm
+              id="username"
+              type="text"
+              label="Usuário"
+              value={credentials.username}
+              autoFocus
+              onChange={(value) =>
+                setCredentials({ ...credentials, username: value })
+              }
+            />
+            <CredentialForm
+              id="password"
+              type="password"
+              label="Senha"
+              value={credentials.password}
+              onChange={(value) =>
+                setCredentials({ ...credentials, password: value })
+              }
+            />
             <button type="submit" className={style.btn} disabled={validating}>
               Entrar
+            </button>
+            <button
+              type="button"
+              className={style.btn}
+              onClick={() => {
+                window.location.href = "/auth/microsoft";
+              }}
+              disabled={validating}
+            >
+              <img src={msLogo} alt="Microsoft Logo" className={style.msLogo} />
+              Entrar com Microsoft
             </button>
             <span className={style.support}>
               Em caso de dúvidas, contate o suporte.

@@ -23,11 +23,16 @@
   height: auto;
 }
 
-.logoRci {
+.logo {
   width: 200px;
   height: auto;
   align-self: center;
   margin-bottom: 1rem;
+}
+
+.msLogo {
+  width: 24px;
+  height: 24px;
 }
 
 .title {
