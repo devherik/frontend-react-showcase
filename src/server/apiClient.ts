@@ -41,6 +41,7 @@ const API_CONFIG = {
 const apiClient = axios.create({
   baseURL: API_CONFIG.baseURL,
   timeout: API_CONFIG.timeout,
+  withCredentials: true,
   headers: {
     "Content-Type": "application/json",
     "Accept": "application/json",
@@ -50,12 +51,6 @@ const apiClient = axios.create({
 // Request interceptor for authentication and logging
 apiClient.interceptors.request.use(
   (config) => {
-    // Add authentication token if available
-    const token = useAuthStore.getState().token?.access_token;
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
-    }
-
     // Add request logging in development
     if (import.meta.env.VITE_ENV_MODE === "development") {
       console.log(
