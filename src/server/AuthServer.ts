@@ -1,6 +1,6 @@
 import apiClient, { type ApiError } from "./apiClient";
 
-import type { Colaborador } from "../schemas/schemas";
+import type { Colaborador, MSAuthResponse } from "../schemas/schemas";
 
 class AuthServer {
   static instance: AuthServer;
@@ -82,6 +82,27 @@ class AuthServer {
     } catch (error) {
       const apiError = error as ApiError;
       console.error("Error during server logout:", apiError);
+    }
+  }
+
+  public async validateMsToken(token: string): Promise<MSAuthResponse> {
+    try {
+      const response = await apiClient.post<MSAuthResponse>(
+        "/microsoft/validate",
+        { token },
+        {
+          baseURL: "",
+          headers: {
+            "Content-Type": "application/json",
+            Accept: "application/json",
+          },
+        }
+      );
+      return response.data;
+    } catch (error) {
+      const apiError = error as ApiError;
+      console.error("Error validating Microsoft token:", apiError);
+      throw apiError;
     }
   }
 }
