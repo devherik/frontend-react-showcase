@@ -1,7 +1,9 @@
+import { useState } from "react";
 import { useMsal } from "@azure/msal-react";
+import { useNavigate } from "react-router-dom";
+
 import { useAuthStore } from "../store/useAuthStore";
 import { loginRequest } from "../server/msalConfig";
-import { useState } from "react";
 
 /**
  * Custom hook to handle Microsoft Login flow.
@@ -14,6 +16,8 @@ export const useMicrosoftLogin = () => {
   const loginWithMicrosoft = useAuthStore((state) => state.loginWithMicrosoft);
   const showToast = useAuthStore((state) => state.showToast);
 
+  const navigate = useNavigate();
+
   const [isMsLoading, setIsMsLoading] = useState(false);
 
   const handleMicrosoftLogin = async () => {
@@ -25,7 +29,10 @@ export const useMicrosoftLogin = () => {
 
       if (loginResponse && loginResponse.accessToken) {
         // 2. Send MSAL access token to our backend
-        await loginWithMicrosoft(loginResponse.accessToken);
+        await loginWithMicrosoft(loginResponse.accessToken).then(() => {
+          showToast("Login com Microsoft bem-sucedido!", "success");
+          navigate("/dashboard");
+        });
       } else {
         throw new Error("Não foi possível obter o token do Microsoft.");
       }
