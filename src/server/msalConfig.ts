@@ -8,11 +8,15 @@ import type { Configuration } from "@azure/msal-browser";
  */
 export const msalConfig: Configuration = {
   auth: {
-      clientId: import.meta.env.VITE_MSAL_CLIENT_ID || "YOUR_CLIENT_ID",
-      authority: import.meta.env.VITE_MSAL_AUTHORITY || "https://login.microsoftonline.com/common",
-      redirectUri: window.location.origin,
-      postLogoutRedirectUri: window.location.origin,
-  },  cache: {
+    clientId: import.meta.env.VITE_MSAL_CLIENT_ID || "YOUR_CLIENT_ID",
+    authority:
+      import.meta.env.VITE_MSAL_AUTHORITY ||
+      "https://login.microsoftonline.com/common",
+    redirectUri:
+      import.meta.env.VITE_MSAL_REDIRECT_URI ||
+      "http://localhost:5173/dashboard/",
+  },
+  cache: {
     cacheLocation: "sessionStorage", // This configures where your cache will be stored
   },
   system: {
@@ -61,3 +65,12 @@ export const graphConfig = {
 
 // Create a single instance of the PublicClientApplication
 export const msalInstance = new PublicClientApplication(msalConfig);
+
+// Helper to ensure instance is initialized before use
+export const initializeMsal = async () => {
+  try {
+    await msalInstance.initialize();
+  } catch (error) {
+    console.error("MSAL initialization failed:", error);
+  }
+};

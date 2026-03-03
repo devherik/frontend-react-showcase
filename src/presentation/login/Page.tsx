@@ -65,12 +65,8 @@ export default function LoginPage() {
 
   const handleMicrosoftLoginClick = async () => {
     await handleMicrosoftLogin()
-      .then((data) => {
-        console.log("Microsoft login successful:", data);
-        showToast(
-          `Login com Microsoft realizado com sucesso! ${data}`,
-          "success",
-        );
+      .then(() => {
+        showToast(`Login com Microsoft realizado com sucesso!`, "success");
       })
       .catch((error) => {
         showToast(

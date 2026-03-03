@@ -1,32 +1,38 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { MsalProvider } from "@azure/msal-react"
-import { msalInstance } from "./server/msalConfig"
+import { msalInstance, initializeMsal } from "./server/msalConfig"
 import './index.css'
 import App from './App.tsx'
 
 /**
- * Initialize MSAL before rendering the app.
- *
- * Why? When using `loginPopup`, MSAL opens a new browser window that
- * redirects back to `redirectUri` after authentication. That popup
- * loads this same app entry-point. By calling `handleRedirectPromise()`
- * before `createRoot`, MSAL can detect it is running inside the popup,
- * extract the auth response, relay it back to the parent window, and
- * close the popup — all before React and BrowserRouter render and
- * potentially navigate away (which would strip the auth code from the
- * URL and prevent the popup from closing).
+ * MSAL Initialization
+ * 
+ * In MSAL Browser 3.x, it's mandatory to call initialize() and handleRedirectPromise() 
+ * at the start of the app. handleRedirectPromise() is the piece that detects 
+ * when the app is running inside the popup and communicates back to the parent.
  */
-msalInstance.initialize().then(() => {
-  msalInstance.handleRedirectPromise().catch((error) => {
-    console.error("MSAL redirect handling error:", error);
-  });
+const renderApp = async () => {
+    // 1. Initialize the internal state of MSAL
+    await initializeMsal();
 
-  createRoot(document.getElementById('root')!).render(
-    <StrictMode>
-      <MsalProvider instance={msalInstance}>
-        <App />
-      </MsalProvider>
-    </StrictMode>,
-  );
-});
+    // 2. Process any redirect/popup hash or query parameters
+    // This is critical for closing popups and resolving the login promise
+    try {
+        await msalInstance.handleRedirectPromise();
+    } catch (error) {
+        console.error("MSAL Redirect/Popup processing failed:", error);
+    }
+
+    // 3. Render the application
+    createRoot(document.getElementById('root')!).render(
+        <StrictMode>
+            <MsalProvider instance={msalInstance}>
+                <App />
+            </MsalProvider>
+        </StrictMode>,
+    );
+};
+
+// Start the initialization and rendering
+renderApp();

@@ -20,12 +20,12 @@ export const useMicrosoftLogin = () => {
     setIsMsLoading(true);
     try {
       // 1. Trigger MSAL login popup
+      console.log("Iniciando login com Microsoft...");
       const loginResponse = await instance.loginPopup(loginRequest);
 
       if (loginResponse && loginResponse.accessToken) {
         // 2. Send MSAL access token to our backend
         await loginWithMicrosoft(loginResponse.accessToken);
-        showToast("Login com Microsoft realizado com sucesso!", "success");
       } else {
         throw new Error("Não foi possível obter o token do Microsoft.");
       }
