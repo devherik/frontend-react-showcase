@@ -12,7 +12,7 @@ import { LoginCredentialsSchema } from "../../schemas/schemas";
 
 import msLogo from "../../assets/icons/microsoft.png";
 
-import { useAuthStore } from "../../store/useAuthStore";
+import { useAuthStore } from "../../stores/useAuthStore";
 
 import Loader from "../../components/loader/Loader";
 import { useMicrosoftLogin } from "../../hooks/useMicrosoftLogin";

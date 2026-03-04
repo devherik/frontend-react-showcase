@@ -1,7 +1,7 @@
 import { Navigate, useLocation } from "react-router-dom";
 import { useEffect } from "react";
 import Loader from "../loader/Loader";
-import { useAuthStore } from "../../store/useAuthStore";
+import { useAuthStore } from "../../stores/useAuthStore";
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
@@ -23,8 +23,8 @@ export default function ProtectedRoute({
     !allowedGroups || allowedGroups.length === 0
       ? true
       : // Replace `true` below with the real group check, e.g.:
-        // allowedGroups.some((groupId) => hasGroup(groupId))
-        true;
+      // allowedGroups.some((groupId) => hasGroup(groupId))
+      true;
 
   // Side effects must live in useEffect, never in the render body.
   useEffect(() => {

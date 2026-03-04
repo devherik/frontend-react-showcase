@@ -3,7 +3,7 @@ import "./App.css";
 import { Suspense, useEffect } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 
-import { useAuthStore } from "./store/useAuthStore";
+import { useAuthStore } from "./stores/useAuthStore";
 
 import LoginPage from "./presentation/login/Page";
 import DashboardPage from "./presentation/dashboard/Page";

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useMsal } from "@azure/msal-react";
 import { useNavigate } from "react-router-dom";
 
-import { useAuthStore } from "../store/useAuthStore";
+import { useAuthStore } from "../stores/useAuthStore";
 import { loginRequest } from "../server/msalConfig";
 
 /**
@@ -46,7 +46,7 @@ export const useMicrosoftLogin = () => {
         "errorCode" in error &&
         error.name === "BrowserAuthError" &&
         (error as unknown as { errorCode: string }).errorCode ===
-          "user_cancelled"
+        "user_cancelled"
       ) {
         showToast("Login cancelado pelo usuário.", "info");
       } else if (error instanceof Error) {

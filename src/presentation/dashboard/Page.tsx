@@ -1,4 +1,4 @@
-import { useAuthStore } from "../../store/useAuthStore";
+import { useAuthStore } from "../../stores/useAuthStore";
 
 import style from "./style.module.css";
 
@@ -13,7 +13,7 @@ export default function DashboardPage() {
   const colaborador = useAuthStore((state) => state.colaborador);
   const isLoading = useAuthStore((state) => state.isLoading);
 
-  
+
   if (isLoading) {
     return (
       <Loader message="Buscando seus dados..." />
