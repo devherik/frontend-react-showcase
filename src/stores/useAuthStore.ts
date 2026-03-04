@@ -339,10 +339,6 @@ export const useAuthStore = create<AuthState>()(
     }),
     {
       name: "auth-storage", // localStorage key
-      // Persist only the user data
-      partialize: (state) => ({
-        colaborador: state.colaborador,
-      }),
     },
   ),
 );
