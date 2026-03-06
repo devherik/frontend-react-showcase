@@ -1,0 +1,13 @@
+.container {
+  display: flex;
+  position: absolute;
+  left: 0;
+  flex-direction: row;
+  justify-content: center;
+  align-items: center;
+  width: 100vw;
+  height: 100vh;
+  background-color: var(--glass-color);
+  background-size: cover;
+  background-position: center;
+}
