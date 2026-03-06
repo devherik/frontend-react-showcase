@@ -14,10 +14,10 @@ export const msalConfig: Configuration = {
       "https://login.microsoftonline.com/common",
     redirectUri:
       import.meta.env.VITE_MSAL_REDIRECT_URI ||
-      "http://localhost:5173/login",
+      "http://localhost:5173/redirect",
   },
   cache: {
-    cacheLocation: "sessionStorage", // This configures where your cache will be stored
+    cacheLocation: "localStorage", // This configures where your cache will be stored
   },
   system: {
     loggerOptions: {

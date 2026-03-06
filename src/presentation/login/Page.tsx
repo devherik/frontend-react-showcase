@@ -14,11 +14,12 @@ import msLogo from "../../assets/icons/microsoft.png";
 
 import { useAuthStore } from "../../stores/useAuthStore";
 
-import Loader from "../../components/loader/Loader";
 import { useMicrosoftLogin } from "../../hooks/useMicrosoftLogin";
+import { useAppStore } from "../../stores/useAppStore";
 
 export default function LoginPage() {
-  const { login, isAuthenticated, showToast } = useAuthStore();
+  const { login, isAuthenticated } = useAuthStore();
+  const showToast = useAppStore((state) => state.showToast);
   const isHydrated = useAuthStore((state) => state.isHydrated);
 
   const { handleMicrosoftLogin, isMsLoading } = useMicrosoftLogin();
@@ -64,30 +65,15 @@ export default function LoginPage() {
   };
 
   const handleMicrosoftLoginClick = async () => {
-    await handleMicrosoftLogin()
-      .then(() => {
-        showToast(`Login com Microsoft realizado com sucesso!`, "success");
-      })
-      .catch((error) => {
-        showToast(
-          error instanceof Error
-            ? error.message
-            : "Erro ao fazer login com Microsoft.",
-          "error",
-        );
-        console.error("Error during Microsoft login:", error);
-      });
+    await handleMicrosoftLogin();
   };
 
   if (!isHydrated) {
-    return (
-      <div className="flex items-center justify-center h-screen">
-        <Loader size={100} message="Verificando autenticação..." />
-      </div>
-    );
+    useAppStore.getState().setLoading(true, "Verificando autenticação...");
   }
 
   if (isAuthenticated) {
+    useAppStore.getState().setLoading(false, "");
     return <Navigate to="/dashboard" replace />;
   }
 

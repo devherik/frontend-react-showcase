@@ -1,7 +1,8 @@
-import { Navigate, useLocation } from "react-router-dom";
 import { useEffect } from "react";
-import Loader from "../loader/Loader";
+import { Navigate, useLocation } from "react-router-dom";
+
 import { useAuthStore } from "../../stores/useAuthStore";
+import { useAppStore } from "../../stores/useAppStore";
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
@@ -13,7 +14,8 @@ export default function ProtectedRoute({
   allowedGroups,
 }: ProtectedRouteProps) {
   const isHydrated = useAuthStore((state) => state.isHydrated);
-  const showToast = useAuthStore((state) => state.showToast);
+  const showToast = useAppStore((state) => state.showToast);
+  const setLoading = useAppStore((state) => state.setLoading);
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const location = useLocation();
 
@@ -23,8 +25,8 @@ export default function ProtectedRoute({
     !allowedGroups || allowedGroups.length === 0
       ? true
       : // Replace `true` below with the real group check, e.g.:
-      // allowedGroups.some((groupId) => hasGroup(groupId))
-      true;
+        // allowedGroups.some((groupId) => hasGroup(groupId))
+        true;
 
   // Side effects must live in useEffect, never in the render body.
   useEffect(() => {
@@ -38,20 +40,18 @@ export default function ProtectedRoute({
 
   // 1. Hydration Check: Don't do anything until we know the auth state
   if (!isHydrated) {
-    return (
-      <div className="flex items-center justify-center h-screen">
-        <Loader size={100} message="Verificando autenticação..." />
-      </div>
-    );
+    setLoading(true, "Validando autenticação...");
   }
 
   // 2. Authentication Check: If not logged in, bounce to login
   if (!isAuthenticated) {
+    setLoading(false, "");
     return <Navigate to="/login" state={{ from: location }} replace />;
   }
 
   // 3. Authorization Check: If specific groups are required
   if (!hasAccess) {
+    setLoading(false, "");
     return <Navigate to="/dashboard" replace />;
   }
 

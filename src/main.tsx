@@ -2,6 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { MsalProvider } from "@azure/msal-react"
 import { msalInstance, initializeMsal } from "./server/msalConfig"
+import { useAuthStore } from "./stores/useAuthStore"
 import './index.css'
 import App from './App.tsx'
 
@@ -19,7 +20,11 @@ const renderApp = async () => {
     // 2. Process any redirect/popup hash or query parameters
     // This is critical for closing popups and resolving the login promise
     try {
-        await msalInstance.handleRedirectPromise();
+        const result = await msalInstance.handleRedirectPromise();
+        if (result && result.accessToken) {
+            console.log("Redirect result captured, logging in with Microsoft...");
+            await useAuthStore.getState().loginWithMicrosoft(result.accessToken);
+        }
     } catch (error) {
         console.error("MSAL Redirect/Popup processing failed:", error);
     }
