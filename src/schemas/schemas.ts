@@ -37,7 +37,13 @@ export const ResponseSchema = z.object({
   data: z.any().optional(),
 });
 
+export const appSettingsSchema = z.object({
+  theme: z.enum(["light", "dark", "system"]).default("light"),
+  language: z.enum(["en", "es", "fr", "de", "zh"]).default("en"),
+});
+
 export type Colaborador = z.infer<typeof ColaboradorSchema>;
 export type MSAuthResponse = z.infer<typeof MSAuthResponseSchema>;
 export type LoginCredentials = z.infer<typeof LoginCredentialsSchema>;
 export type Response = z.infer<typeof ResponseSchema>;
+export type AppSettings = z.infer<typeof appSettingsSchema>;

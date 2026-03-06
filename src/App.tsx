@@ -4,6 +4,7 @@ import { Suspense, useEffect, useRef } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 
 import { useAuthStore } from "./stores/useAuthStore";
+import { useAppStore } from "./stores/useAppStore";
 
 import LoginPage from "./presentation/login/Page";
 import DashboardPage from "./presentation/dashboard/Page";
@@ -18,6 +19,7 @@ function App() {
     if (hasHydrated.current) return;
     hasHydrated.current = true;
     useAuthStore.getState().hydrate();
+    useAppStore.getState().initTheme();
   }, []);
 
   return (

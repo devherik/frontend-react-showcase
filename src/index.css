@@ -43,6 +43,8 @@
   --gray-light-color: #f5f5f5;
   --yellow-color: #ffd54f;
   --yellow-light-color: rgba(245, 158, 11, 0.15);
+  --black-color: #28282b;
+  --white-color: #fffcff;
 
   /* ── Responsive padding ── */
 
@@ -75,4 +77,35 @@
   @media (min-width: 1920px) {
     padding: 0 2rem;
   }
+}
+
+/* ================================================================
+   DARK MODE OVERRIDES
+   ================================================================ */
+
+.dark {
+  --primary-color: #0d2818;
+  --inverted-color: #fffcff;
+  --secondary-color: #3f3047;
+  --tertiary-color: #627264;
+  --surface-color: #3f3047;
+  --text-color: #fffcff;
+  --border-color: #98a886;
+  --accent-color: #f0b67f;
+  --glass-color: rgba(13, 40, 24, 0.7);
+
+  /* Semantic overrides for dark theme if needed */
+  --gray-color: #28282b;
+  --gray-light-color: #1e1e1e;
+  --white-color: #28282b;
+  --black-color: #fffcff;
+}
+
+html,
+body {
+  transition:
+    background-color 0.3s ease,
+    color 0.3s ease;
+  min-height: 100vh;
+  color: var(--text-color);
 }
