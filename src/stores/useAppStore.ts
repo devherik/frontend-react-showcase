@@ -3,11 +3,24 @@ import { persist, createJSONStorage } from "zustand/middleware";
 import type { AppSettings } from "@/schemas/schemas";
 
 export type AppTheme = AppSettings["theme"];
+type ToastType = "success" | "error" | "info" | "warning";
+
+interface ToastState {
+  message: string;
+  type: ToastType;
+  visible: boolean;
+}
 
 interface AppState {
   theme: AppTheme;
+  toast: ToastState;
+  isLoading: boolean;
+  loadingMessage: string;
   setTheme: (theme: AppTheme) => void;
   initTheme: () => void;
+  showToast: (message: string, type: ToastType) => void;
+  hideToast: () => void;
+  setLoading: (isLoading: boolean, loadingMessage: string) => void;
 }
 
 // Pega o tema do sistema
@@ -23,10 +36,21 @@ const applyThemeToDocument = (theme: AppTheme) => {
   document.documentElement.classList.add(effectiveTheme);
 };
 
+const initialState = {
+  toast: {
+    message: "",
+    type: "info" as ToastType,
+    visible: false,
+  },
+  theme: "system" as AppTheme,
+  isLoading: false,
+  loadingMessage: "",
+};
+
 export const useAppStore = create<AppState>()(
   persist(
     (set, get) => ({
-      theme: "system",
+      ...initialState,
 
       setTheme: (theme: AppTheme) => {
         set({ theme });
@@ -47,6 +71,50 @@ export const useAppStore = create<AppState>()(
 
         mediaQuery.removeEventListener("change", handleChange);
         mediaQuery.addEventListener("change", handleChange);
+      },
+
+      showToast: (
+        message: string,
+        type: ToastType = "info",
+        duration: number = 3000,
+      ) => {
+        set({
+          toast: {
+            message,
+            type,
+            visible: true,
+          },
+        });
+
+        setTimeout(() => {
+          const currentToast = get().toast;
+          if (currentToast.message === message) {
+            set({
+              toast: {
+                message: "",
+                type: "info",
+                visible: false,
+              },
+            });
+          }
+        }, duration);
+      },
+
+      hideToast: () => {
+        set({
+          toast: {
+            message: "",
+            type: "info",
+            visible: false,
+          },
+        });
+      },
+
+      setLoading: (isLoading: boolean, loadingMessage: string) => {
+        set({
+          isLoading,
+          loadingMessage,
+        });
       },
     }),
     {

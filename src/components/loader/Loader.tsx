@@ -1,11 +1,13 @@
 import React from "react";
+
 import logo_img from "../../assets/logos/logo.png";
+
 import styles from "./style.module.css";
+
+import { useAppStore } from "../../stores/useAppStore";
 
 // Type definition for component props (following Interface Segregation Principle)
 interface LoaderProps {
-  /** Optional message to display below the loader */
-  message?: string;
   /** Optional custom size for the logo */
   size?: number;
   /** Optional overlay opacity (0-1) */
@@ -22,10 +24,10 @@ interface LoaderProps {
  * - Dependency Inversion: Depends on abstractions (props) not concrete values
  */
 export default function Loader({
-  message,
   size = 100,
   overlayOpacity = 0.8
 }: LoaderProps): React.ReactElement {
+  const loadingMessage = useAppStore((state) => state.loadingMessage);
   
   // Inline styles for dynamic values (following Open/Closed Principle)
   const dynamicStyles: React.CSSProperties = {
@@ -50,9 +52,9 @@ export default function Loader({
           alt="Company logo"
           style={logoStyles}
         />
-        {message && (
+        {loadingMessage && (
           <p className={styles.loadingMessage}>
-            {message}
+            {loadingMessage}
           </p>
         )}
       </div>

@@ -11,25 +11,30 @@ import DashboardPage from "./presentation/dashboard/Page";
 import Loader from "./components/loader/Loader";
 
 import ProtectedRoute from "./components/protected-route/ProtectedRoute";
+import Toast from "./components/toast/Toast";
 
 function App() {
   const hasHydrated = useRef(false);
+  const setLoading = useAppStore((state) => state.setLoading);
 
   useEffect(() => {
     if (hasHydrated.current) return;
+
+    const init = async () => {
+      setLoading(true, "Carregando...");
+      await useAuthStore.getState().hydrate();
+      await useAppStore.getState().initTheme();
+      setLoading(false, "");
+    };
+    init();
     hasHydrated.current = true;
-    useAuthStore.getState().hydrate();
-    useAppStore.getState().initTheme();
-  }, []);
+  }, [setLoading]);
 
   return (
     <div className="app-content">
+      {useAppStore((state) => state.isLoading) && <Loader overlayOpacity={1} />}
       <BrowserRouter>
-        <Suspense
-          fallback={
-            <Loader overlayOpacity={1} message="Carregando página..." />
-          }
-        >
+        <Suspense fallback={<Loader overlayOpacity={1} />}>
           <Routes>
             <Route path="/login" element={<LoginPage />} />
             <Route
@@ -44,6 +49,7 @@ function App() {
           </Routes>
         </Suspense>
       </BrowserRouter>
+      <Toast />
     </div>
   );
 }

@@ -31,25 +31,6 @@ import type { Colaborador, LoginCredentials } from "../schemas/schemas";
 // TYPES & INTERFACES
 // =============================================================================
 
-/**
- * Toast notification types
- * Following common UX patterns for user feedback
- */
-type ToastType = "success" | "error" | "info" | "warning";
-
-/**
- * Toast state structure
- * Represents a single toast notification
- */
-interface ToastState {
-  /** The message to display to the user */
-  message: string;
-  /** The type/severity of the notification */
-  type: ToastType;
-  /** Whether the toast is currently visible */
-  visible: boolean;
-}
-
 interface AuthState {
   // =============================================================================
   // STATE - Authentication Data
@@ -57,13 +38,6 @@ interface AuthState {
 
   /** The authenticated user's data. Null if not authenticated. */
   colaborador: Colaborador | null;
-
-  /**
-   * Current toast notification state
-   * LIMITATION: Only supports one toast at a time
-   * For multiple toasts, consider implementing a queue system
-   */
-  toast: ToastState;
 
   /**
    * Single source of truth for authentication status.
@@ -136,20 +110,6 @@ interface AuthState {
   clearAuthState: () => void;
 
   /**
-   * Display a toast notification
-   *
-   * @param message - The message to display to the user
-   * @param type - The type of notification (default: "info")
-   * @param duration - How long to display the toast in ms (default: 3000)
-   */
-  showToast: (message: string, type?: ToastType, duration?: number) => void;
-
-  /**
-   * Hide the current toast immediately
-   */
-  hideToast: () => void;
-
-  /**
    * Hydrates the store on app startup.
    * Checks if a valid session exists by fetching the current user.
    *
@@ -174,11 +134,6 @@ const initialState = {
   isHydrated: false,
   isLoading: false,
   error: null,
-  toast: {
-    message: "",
-    type: "info" as ToastType,
-    visible: false,
-  },
   isLoggingOut: false,
 };
 
@@ -275,43 +230,6 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       get().clearAuthState();
       set({ isHydrated: true, isLoading: false });
     }
-  },
-
-  showToast: (
-    message: string,
-    type: ToastType = "info",
-    duration: number = 3000,
-  ) => {
-    set({
-      toast: {
-        message,
-        type,
-        visible: true,
-      },
-    });
-
-    setTimeout(() => {
-      const currentToast = get().toast;
-      if (currentToast.message === message) {
-        set({
-          toast: {
-            message: "",
-            type: "info",
-            visible: false,
-          },
-        });
-      }
-    }, duration);
-  },
-
-  hideToast: () => {
-    set({
-      toast: {
-        message: "",
-        type: "info",
-        visible: false,
-      },
-    });
   },
 
   getCurrentUser: async () => {
