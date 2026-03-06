@@ -1,5 +1,5 @@
 import axios, { type AxiosResponse, AxiosError } from "axios";
-import { useAuthStore } from "../store/useAuthStore";
+import { useAuthStore } from "../stores/useAuthStore";
 
 // Types for better type safety (following Interface Segregation Principle)
 export interface ApiError {

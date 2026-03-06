@@ -1,7 +1,7 @@
 import { useRef, useEffect, useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 
-import { useAuthStore } from "../../store/useAuthStore";
+import { useAuthStore } from "../../stores/useAuthStore";
 
 import styles from "./style.module.css";
 
@@ -94,9 +94,8 @@ export default function OffCanvas({
   return (
     <div className={`${styles.offCanvasOverlay} ${isOpen ? styles.open : ""}`}>
       <div
-        className={`${styles.offCanvasPainel} ${isOpen && styles.open} ${
-          isClosing ? styles.closed : ""
-        }`}
+        className={`${styles.offCanvasPainel} ${isOpen && styles.open} ${isClosing ? styles.closed : ""
+          }`}
         ref={offCanvasRef}
       >
         <header className={styles.offCanvasHeader}>
