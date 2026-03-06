@@ -8,6 +8,7 @@ import { useAppStore } from "./stores/useAppStore";
 
 import LoginPage from "./presentation/login/Page";
 import DashboardPage from "./presentation/dashboard/Page";
+import RedirectPage from "./presentation/redirect/Page";
 import Loader from "./components/loader/Loader";
 
 import ProtectedRoute from "./components/protected-route/ProtectedRoute";
@@ -37,6 +38,7 @@ function App() {
         <Suspense fallback={<Loader overlayOpacity={1} />}>
           <Routes>
             <Route path="/login" element={<LoginPage />} />
+            <Route path="/redirect" element={<RedirectPage />} />
             <Route
               path="/dashboard"
               element={
