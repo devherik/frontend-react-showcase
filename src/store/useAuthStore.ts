@@ -1,5 +1,4 @@
 import { create } from "zustand";
-import { persist } from "zustand/middleware";
 
 import AuthServer from "../server/AuthServer";
 
@@ -187,127 +186,113 @@ const initialState = {
 // STORE IMPLEMENTATION
 // =============================================================================
 
-export const useAuthStore = create<AuthState>()(
-  persist(
-    (set, get) => ({
-      ...initialState,
+export const useAuthStore = create<AuthState>((set, get) => ({
+  ...initialState,
 
-      login: async (credentials) => {
-        set({ isLoading: true, error: null });
-        try {
-          await AuthServer.login(credentials);
-          const user = await AuthServer.fetchUser();
+  login: async (credentials) => {
+    set({ isLoading: true, error: null });
+    try {
+      await AuthServer.login(credentials);
+      const user = await AuthServer.fetchUser();
 
-          set({
-            colaborador: user,
-            isAuthenticated: true,
-            isLoading: false,
-          });
-        } catch (error) {
-          set({
-            ...initialState, // Reset state on failure
-            error: error instanceof Error ? error.message : "Login failed",
-          });
-          throw error;
-        }
+      set({
+        colaborador: user,
+        isAuthenticated: true,
+        isLoading: false,
+      });
+    } catch (error) {
+      set({
+        ...initialState, // Reset state on failure
+        error: error instanceof Error ? error.message : "Login failed",
+      });
+      throw error;
+    }
+  },
+
+  loginWithMicrosoft: async (msToken) => {
+    set({ isLoading: true, error: null });
+    try {
+      const response = await AuthServer.validateMsToken(msToken);
+      set({
+        colaborador: response.user,
+        isAuthenticated: true,
+        isLoading: false,
+      });
+    } catch (error) {
+      set({
+        ...initialState, // Reset state on failure
+        error:
+          error instanceof Error ? error.message : "Microsoft login failed",
+      });
+      throw error;
+    }
+  },
+
+  clearAuthState: () => {
+    // Reset auth store to initial state, but preserve isHydrated so the
+    // hydration lifecycle is not interrupted.
+    set({ ...initialState, isHydrated: get().isHydrated });
+  },
+
+  logout: async () => {
+    // Prevent multiple concurrent logout attempts
+    if (get().isLoggingOut) {
+      console.warn("⚠️ Logout already in progress, skipping...");
+      return;
+    }
+
+    set({ isLoading: true, isLoggingOut: true, error: null });
+
+    try {
+      await AuthServer.logout();
+    } finally {
+      // Always clear state, even if server logout fails
+      get().clearAuthState();
+    }
+  },
+
+  hydrate: async () => {
+    set({ isLoading: true, error: null });
+
+    try {
+      // Try to fetch user to check if cookie session is active
+      const user = await AuthServer.fetchUser();
+
+      if (!user) {
+        set({ isAuthenticated: false, isHydrated: true, isLoading: false });
+        return;
+      }
+
+      set({
+        colaborador: user,
+        isAuthenticated: true,
+        isHydrated: true,
+        isLoading: false,
+      });
+    } catch (_error) {
+      // On validation error, assume session is invalid and clear
+      console.warn("🔐 Session check failed during hydration: ", _error);
+      get().clearAuthState();
+      set({ isHydrated: true, isLoading: false });
+    }
+  },
+
+  showToast: (
+    message: string,
+    type: ToastType = "info",
+    duration: number = 3000,
+  ) => {
+    set({
+      toast: {
+        message,
+        type,
+        visible: true,
       },
+    });
 
-      loginWithMicrosoft: async (msToken) => {
-        set({ isLoading: true, error: null });
-        try {
-          const response = await AuthServer.validateMsToken(msToken);
-          set({
-            colaborador: response.user,
-            isAuthenticated: true,
-            isLoading: false,
-          });
-        } catch (error) {
-          set({
-            ...initialState, // Reset state on failure
-            error:
-              error instanceof Error ? error.message : "Microsoft login failed",
-          });
-          throw error;
-        }
-      },
-
-      clearAuthState: () => {
-        // Reset auth store to initial state, but preserve isHydrated so the
-        // hydration lifecycle is not interrupted.
-        set({ ...initialState, isHydrated: get().isHydrated });
-      },
-
-      logout: async () => {
-        // Prevent multiple concurrent logout attempts
-        if (get().isLoggingOut) {
-          console.warn("⚠️ Logout already in progress, skipping...");
-          return;
-        }
-
-        set({ isLoading: true, isLoggingOut: true, error: null });
-
-        try {
-          await AuthServer.logout();
-        } finally {
-          // Always clear state, even if server logout fails
-          get().clearAuthState();
-        }
-      },
-
-      hydrate: async () => {
-        set({ isLoading: true, error: null });
-
-        try {
-          // Try to fetch user to check if cookie session is active
-          const user = await AuthServer.fetchUser();
-
-          if (!user) {
-            set({ isAuthenticated: false, isHydrated: true, isLoading: false });
-            return;
-          }
-
-          set({
-            colaborador: user,
-            isAuthenticated: true,
-            isHydrated: true,
-            isLoading: false,
-          });
-        } catch (_error) {
-          // On validation error, assume session is invalid and clear
-          console.warn("🔐 Session check failed during hydration: ", _error);
-          get().clearAuthState();
-          set({ isHydrated: true, isLoading: false });
-        }
-      },
-
-      showToast: (
-        message: string,
-        type: ToastType = "info",
-        duration: number = 3000,
-      ) => {
-        set({
-          toast: {
-            message,
-            type,
-            visible: true,
-          },
-        });
-
-        setTimeout(() => {
-          const currentToast = get().toast;
-          if (currentToast.message === message) {
-            set({
-              toast: {
-                message: "",
-                type: "info",
-                visible: false,
-              },
-            });
-          }
-        }, duration);
-      },
-
-      hideToast: () => {
+    setTimeout(() => {
+      const currentToast = get().toast;
+      if (currentToast.message === message) {
         set({
           toast: {
             message: "",
@@ -315,34 +300,37 @@ export const useAuthStore = create<AuthState>()(
             visible: false,
           },
         });
-      },
+      }
+    }, duration);
+  },
 
-      getCurrentUser: async () => {
-        set({ isLoading: true, error: null });
-        try {
-          return await AuthServer.fetchUser().then((user) => {
-            set({ colaborador: user, isLoading: false, isHydrated: true });
-            return user;
-          });
-        } catch (error) {
-          set({
-            ...initialState, // Reset state on failure
-            error: error instanceof Error ? error.message : "Fetch user failed",
-          });
-          throw error;
-        }
+  hideToast: () => {
+    set({
+      toast: {
+        message: "",
+        type: "info",
+        visible: false,
       },
+    });
+  },
 
-      clearError: () => {
-        set({ error: null });
-      },
-    }),
-    {
-      name: "auth-storage", // localStorage key
-      // Persist only the user data
-      partialize: (state) => ({
-        colaborador: state.colaborador,
-      }),
-    },
-  ),
-);
+  getCurrentUser: async () => {
+    set({ isLoading: true, error: null });
+    try {
+      return await AuthServer.fetchUser().then((user) => {
+        set({ colaborador: user, isLoading: false, isHydrated: true });
+        return user;
+      });
+    } catch (error) {
+      set({
+        ...initialState, // Reset state on failure
+        error: error instanceof Error ? error.message : "Fetch user failed",
+      });
+      throw error;
+    }
+  },
+
+  clearError: () => {
+    set({ error: null });
+  },
+}));
