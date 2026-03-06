@@ -21,7 +21,7 @@ function App() {
     if (hasHydrated.current) return;
 
     const init = async () => {
-      setLoading(true, "Carregando...");
+      setLoading(true, "Iniciando aplicação.");
       await useAuthStore.getState().hydrate();
       await useAppStore.getState().initTheme();
       setLoading(false, "");
