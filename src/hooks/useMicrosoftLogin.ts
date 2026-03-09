@@ -44,7 +44,7 @@ export const useMicrosoftLogin = () => {
         "errorCode" in error &&
         error.name === "BrowserAuthError" &&
         (error as unknown as { errorCode: string }).errorCode ===
-        "user_cancelled"
+          "user_cancelled"
       ) {
         showToast("Login cancelado pelo usuário.", "info");
       } else if (error instanceof Error) {
