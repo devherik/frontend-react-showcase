@@ -15,7 +15,6 @@ export const msalConfig: Configuration = {
     redirectUri:
       import.meta.env.VITE_MSAL_REDIRECT_URI ||
       "http://localhost:5173/redirect",
-    navigateToLoginRequestUrl: false,
   },
   cache: {
     cacheLocation: "localStorage", // This configures where your cache will be stored

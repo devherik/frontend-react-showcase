@@ -1,5 +1,6 @@
 import axios, { type AxiosResponse, AxiosError } from "axios";
 import { useAuthStore } from "../stores/useAuthStore";
+import { useAppStore } from "../stores/useAppStore";
 
 // Types for better type safety (following Interface Segregation Principle)
 export interface ApiError {
@@ -44,7 +45,7 @@ const apiClient = axios.create({
   withCredentials: true,
   headers: {
     "Content-Type": "application/json",
-    "Accept": "application/json",
+    Accept: "application/json",
   },
 });
 
@@ -54,7 +55,7 @@ apiClient.interceptors.request.use(
     // Add request logging in development
     if (import.meta.env.VITE_ENV_MODE === "development") {
       console.log(
-        `🔄 API Request: ${config.method?.toUpperCase()} ${config.url}`
+        `🔄 API Request: ${config.method?.toUpperCase()} ${config.url}`,
       );
     }
 
@@ -66,13 +67,13 @@ apiClient.interceptors.request.use(
   (error) => {
     console.error("❌ Request interceptor error:", error);
     return Promise.reject(error);
-  }
+  },
 );
 
 // Helper function to safely extract error message from response data
 const extractErrorMessage = (
   data: unknown,
-  fallbackMessage: string
+  fallbackMessage: string,
 ): string => {
   if (!isApiErrorResponse(data)) {
     return fallbackMessage;
@@ -130,22 +131,25 @@ apiClient.interceptors.response.use(
           console.warn("🔐 Authentication expired - clearing local state");
 
           useAuthStore.getState().clearAuthState();
-          useAuthStore.getState().showToast("Sessão expirada.", "warning");
+          useAppStore.getState().showToast("Sessão expirada.", "warning");
           break;
 
         case 403:
           console.warn("🚫 Access forbidden - insufficient permissions");
-          useAuthStore.getState().showToast("Acesso negado.", "warning");
+          useAppStore.getState().showToast("Acesso negado.", "warning");
           break;
 
         case 500:
           console.error("💥 Server error - please try again later");
+          useAppStore
+            .getState()
+            .showToast("Erro interno do servidor.", "error");
           break;
       }
     }
     // ...existing code...
     return Promise.reject(apiError);
-  }
+  },
 );
 
 // Helper function for error messages
