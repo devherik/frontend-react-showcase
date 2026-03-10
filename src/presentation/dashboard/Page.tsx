@@ -17,7 +17,7 @@ export default function DashboardPage() {
         <header className={style.header}>
           <div className={style.headerTop}>
             <img className={style.logo} src={logo} alt="Logo" />
-            <PageTitle title="" subtitle={`Olá, ${colaborador?.first_name}.`} />
+            <PageTitle title="" subtitle={`Olá, ${colaborador?.full_name.split("|")[0]}`} />
           </div>
           <UserButton />
         </header>

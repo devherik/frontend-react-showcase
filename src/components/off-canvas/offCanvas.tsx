@@ -101,7 +101,7 @@ export default function OffCanvas({
         <header className={styles.offCanvasHeader}>
           <div className={styles.offCanvasHeaderTop}>
             <span>
-              {colaborador?.first_name} {colaborador?.last_name}
+              {colaborador?.first_name} {colaborador?.full_name}
             </span>
             <GhostButton label="Sair" onClick={handlelogout} />
           </div>
