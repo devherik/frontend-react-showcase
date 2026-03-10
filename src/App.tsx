@@ -16,25 +16,17 @@ import Toast from "./components/toast/Toast";
 
 function App() {
   const hasHydrated = useRef(false);
-  const setLoading = useAppStore((state) => state.setLoading);
 
   useEffect(() => {
     if (hasHydrated.current) return;
 
     const init = async () => {
-      setLoading(true, "Iniciando aplicação.");
-
-      const isRedirectRoute = window.location.pathname === "/redirect";
-      if (!isRedirectRoute) {
-        await useAuthStore.getState().hydrate();
-      }
-
+      await useAuthStore.getState().hydrate();
       await useAppStore.getState().initTheme();
-      setLoading(false, "");
     };
     init();
     hasHydrated.current = true;
-  }, [setLoading]);
+  }, []);
 
   return (
     <div className="app-content">

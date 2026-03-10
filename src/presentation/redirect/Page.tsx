@@ -18,11 +18,11 @@ export default function RedirectPage() {
   const { instance, inProgress, accounts } = useMsal();
   const loginWithMicrosoft = useAuthStore((state) => state.loginWithMicrosoft);
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+
+  const setLoading = useAppStore((state) => state.setLoading);
   const showToast = useAppStore((state) => state.showToast);
   const navigate = useNavigate();
   const hasProcessed = useRef(false);
-
-  console.log("Redirect Page: inProgress", inProgress);
 
   useEffect(() => {
     // We only act when MSAL has finished its internal redirect handling
@@ -31,6 +31,7 @@ export default function RedirectPage() {
     }
 
     const finalizeLogin = async () => {
+      setLoading(true, "Finalizando login com Microsoft...");
       hasProcessed.current = true;
       try {
         if (accounts.length > 0) {
@@ -49,6 +50,7 @@ export default function RedirectPage() {
 
           if (tokenResponse.idToken) {
             await loginWithMicrosoft(tokenResponse.idToken);
+            setLoading(false, "");
             showToast("Login com Microsoft bem-sucedido!", "success");
             navigate("/dashboard", { replace: true });
           } else {
@@ -56,12 +58,14 @@ export default function RedirectPage() {
           }
         } else if (isAuthenticated) {
           // If already authenticated by other means, go to dashboard
+          setLoading(false, "");
           navigate("/dashboard", { replace: true });
         } else {
           // No accounts and not authenticated, user might have landed here by mistake
           console.warn(
             "Nenhum usuário Microsoft encontrado após redirecionamento.",
           );
+          setLoading(false, "");
           navigate("/login", { replace: true });
         }
       } catch (error) {
@@ -73,6 +77,8 @@ export default function RedirectPage() {
           "error",
         );
         navigate("/login", { replace: true });
+      } finally {
+        setLoading(false, "");
       }
     };
 
@@ -85,6 +91,7 @@ export default function RedirectPage() {
     isAuthenticated,
     showToast,
     navigate,
+    setLoading,
   ]);
 
   return <Loader overlayOpacity={1} />;
