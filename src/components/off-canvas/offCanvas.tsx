@@ -6,6 +6,7 @@ import { useAuthStore } from "../../stores/useAuthStore";
 import styles from "./style.module.css";
 
 import GhostButton from "../buttons/GhostButton";
+import { useAppStore } from "../../stores/useAppStore";
 
 const TextInfo = ({ label }: { label: string }) => (
   <span
@@ -32,6 +33,9 @@ export default function OffCanvas({
 }) {
   const colaborador = useAuthStore((state) => state.colaborador);
   const logout = useAuthStore((state) => state.logout);
+  const showToast = useAppStore((state) => state.showToast);
+
+  const setLoading = useAppStore((state) => state.setLoading);
 
   const navigate = useNavigate();
 
@@ -59,14 +63,21 @@ export default function OffCanvas({
     }
   }, [isOpen, closeOffCanvas]);
 
-  const handlelogout = () => {
-    logout();
-    closeOffCanvas();
-    navigate("/login", { replace: true });
+  const handlelogout = async () => {
+    setLoading(true, "Encerrando sessão...");
+    try {
+      await logout();
+      closeOffCanvas();
+      navigate("/login", { replace: true });
+      showToast("Sessão encerrada com sucesso!", "success");
+    } catch (error) {
+      console.error("Erro ao encerrar sessão:", error);
+    } finally {
+      setLoading(false, "");
+    }
   };
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     toggleOffCanvas();
   }, [isOpen, toggleOffCanvas]);
 
@@ -94,8 +105,9 @@ export default function OffCanvas({
   return (
     <div className={`${styles.offCanvasOverlay} ${isOpen ? styles.open : ""}`}>
       <div
-        className={`${styles.offCanvasPainel} ${isOpen && styles.open} ${isClosing ? styles.closed : ""
-          }`}
+        className={`${styles.offCanvasPainel} ${isOpen && styles.open} ${
+          isClosing ? styles.closed : ""
+        }`}
         ref={offCanvasRef}
       >
         <header className={styles.offCanvasHeader}>

@@ -200,6 +200,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
     try {
       await AuthServer.logout();
+    } catch (error) {
+      // Even if server logout fails, we still want to clear client state
+      console.warn("⚠️ Server logout failed, but clearing client auth state anyway.", error);
     } finally {
       // Always clear state, even if server logout fails
       get().clearAuthState();
