@@ -50,30 +50,6 @@ class AuthServer {
     }
   }
 
-  public async loginWithMicrosoft(accessToken: string): Promise<void> {
-    try {
-      const response = await apiClient.post(
-        "/o/microsoft/login",
-        { access_token: accessToken },
-        {
-          baseURL: "",
-          headers: {
-            "Content-Type": "application/json",
-            Accept: "application/json",
-          },
-        },
-      );
-
-      if (response.status !== 200) {
-        throw new Error("Failed to authenticate with Microsoft");
-      }
-    } catch (error) {
-      const apiError = error as ApiError;
-      console.error("Error logging in with Microsoft:", apiError);
-      throw apiError;
-    }
-  }
-
   public async fetchUser(): Promise<Colaborador> {
     try {
       const response = await apiClient.get<Colaborador>(`/o/me`, {
