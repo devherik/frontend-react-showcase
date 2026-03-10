@@ -15,16 +15,16 @@ class AuthServer {
   }
 
   public async login({
-    username,
+    cpf_cnpj,
     password,
   }: {
-    username: string;
+    cpf_cnpj: string;
     password: string;
   }): Promise<void> {
     try {
       // Prepare form data for OAuth2 password grant
       const formData = new URLSearchParams();
-      formData.append("username", username);
+      formData.append("username", cpf_cnpj);
       formData.append("password", password);
       formData.append("grant_type", "password");
 
@@ -85,9 +85,10 @@ class AuthServer {
     try {
       const response = await apiClient.post<Response>(
         "/users/is-admin",
-        { cpf_cnpj: cpfCnpj },
+        null, // No body for this endpoint
         {
           baseURL: "",
+          params: { cpf_cnpj: cpfCnpj }, // Query params here, not in body
           headers: {
             "Content-Type": "application/json",
             Accept: "application/json",

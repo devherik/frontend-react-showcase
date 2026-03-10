@@ -26,7 +26,7 @@ export const MSAuthResponseSchema = z.object({
 });
 
 export const LoginCredentialsSchema = z.object({
-  username: z.string().min(1, "Usuário obrigatório"),
+  cpf_cnpj: z.string().min(1, "CPF/CNPJ obrigatório"),
   password: z.string().min(1, "Senha obrigatória"),
 });
 

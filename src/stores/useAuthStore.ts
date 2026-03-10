@@ -100,7 +100,7 @@ interface AuthState {
    */
   logout: () => Promise<void>;
 
-  is_user_admin: (cpfCnpj: string) => Promise<boolean>;
+  isUserAdmin: (cpfCnpj: string) => Promise<boolean>;
 
   /**
    * Synchronously clears all authentication state without making API calls.
@@ -211,7 +211,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     }
   },
 
-  is_user_admin: async (cpfCnpj: string) => {
+  isUserAdmin: async (cpfCnpj: string) => {
     try {
       const response = await AuthServer.validateCpfCnpj(cpfCnpj);
       return response;

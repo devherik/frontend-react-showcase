@@ -18,18 +18,35 @@ import { useMicrosoftLogin } from "../../hooks/useMicrosoftLogin";
 import { useAppStore } from "../../stores/useAppStore";
 
 export default function LoginPage() {
-  const { login, isAuthenticated } = useAuthStore();
+  const { login, isAuthenticated, isUserAdmin } = useAuthStore();
   const showToast = useAppStore((state) => state.showToast);
+  const authType = useAppStore((state) => state.authType);
   const isHydrated = useAuthStore((state) => state.isHydrated);
 
   const { handleMicrosoftLogin, isMsLoading } = useMicrosoftLogin();
   const setLoading = useAppStore((state) => state.setLoading);
 
   const [validating, setValidating] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
   const [credentials, setCredentials] = useState<LoginCredentials>({
-    username: "",
+    cpf_cnpj: "",
     password: "",
   });
+
+  useEffect(() => {
+    const checkAdminStatus = async () => {
+      const lenCpfCnpj = credentials.cpf_cnpj.replace(/\D/g, ""); // Remove non-digit characters
+      if (lenCpfCnpj.length < 11) {
+        setIsAdmin(false);
+        return;
+      }
+      const isAdmin = await isUserAdmin(lenCpfCnpj);
+      setIsAdmin(isAdmin);
+    };
+
+    checkAdminStatus();
+  }, [credentials.cpf_cnpj, credentials.password, isUserAdmin]);
+
 
   useEffect(() => {
     if (!isHydrated) {
@@ -37,7 +54,7 @@ export default function LoginPage() {
     } else {
       setLoading(false, "");
     }
-    
+
     return () => setLoading(false, "");
   }, [isHydrated, setLoading]);
 
@@ -46,7 +63,7 @@ export default function LoginPage() {
     try {
       LoginCredentialsSchema.parse(credentials);
       await login({
-        username: credentials.username,
+        cpf_cnpj: credentials.cpf_cnpj,
         password: credentials.password,
       })
         .then(() => {
@@ -96,36 +113,44 @@ export default function LoginPage() {
           >
             <span className={style.subtitle}>Informe suas credenciais</span>
             <CredentialForm
-              id="username"
+              id="cpf_cnpj"
               type="text"
-              label="Usuário"
-              value={credentials.username}
+              label="CPF/CNPJ"
+              value={credentials.cpf_cnpj}
               autoFocus
               onChange={(value) =>
-                setCredentials({ ...credentials, username: value })
+                setCredentials({ ...credentials, cpf_cnpj: value })
               }
             />
-            <CredentialForm
-              id="password"
-              type="password"
-              label="Senha"
-              value={credentials.password}
-              onChange={(value) =>
-                setCredentials({ ...credentials, password: value })
-              }
-            />
+            {isAdmin && (
+              <CredentialForm
+                id="password"
+                type="password"
+                label="Senha"
+                value={credentials.password}
+                onChange={(value) =>
+                  setCredentials({ ...credentials, password: value })
+                }
+              />
+            )}
             <button type="submit" className={style.btn} disabled={validating}>
               Entrar
             </button>
-            <button
-              type="button"
-              className={style.btn}
-              onClick={handleMicrosoftLoginClick}
-              disabled={isMsLoading}
-            >
-              <img src={msLogo} alt="Microsoft Logo" className={style.msLogo} />
-              Entrar com Microsoft
-            </button>
+            {authType === "all" && (
+              <button
+                type="button"
+                className={style.btn}
+                onClick={handleMicrosoftLoginClick}
+                disabled={isMsLoading}
+              >
+                <img
+                  src={msLogo}
+                  alt="Microsoft Logo"
+                  className={style.msLogo}
+                />
+                Entrar com Microsoft
+              </button>
+            )}
             <span className={style.support}>
               Em caso de dúvidas, contate o suporte.
             </span>
