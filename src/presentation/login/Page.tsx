@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Navigate } from "react-router-dom";
 
 import CredentialForm from "../../components/credential-form/CredentialForm";
@@ -23,12 +23,23 @@ export default function LoginPage() {
   const isHydrated = useAuthStore((state) => state.isHydrated);
 
   const { handleMicrosoftLogin, isMsLoading } = useMicrosoftLogin();
+  const setLoading = useAppStore((state) => state.setLoading);
 
   const [validating, setValidating] = useState(false);
   const [credentials, setCredentials] = useState<LoginCredentials>({
     username: "",
     password: "",
   });
+
+  useEffect(() => {
+    if (!isHydrated) {
+      setLoading(true, "Verificando autenticação...");
+    } else {
+      setLoading(false, "");
+    }
+    
+    return () => setLoading(false, "");
+  }, [isHydrated, setLoading]);
 
   const handleLogin = async () => {
     setValidating(true);
@@ -68,12 +79,7 @@ export default function LoginPage() {
     await handleMicrosoftLogin();
   };
 
-  if (!isHydrated) {
-    useAppStore.getState().setLoading(true, "Verificando autenticação...");
-  }
-
   if (isAuthenticated) {
-    useAppStore.getState().setLoading(false, "");
     return <Navigate to="/dashboard" replace />;
   }
 

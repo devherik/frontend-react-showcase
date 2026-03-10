@@ -30,28 +30,35 @@ export default function ProtectedRoute({
 
   // Side effects must live in useEffect, never in the render body.
   useEffect(() => {
+    if (!isHydrated) {
+      setLoading(true, "Validando autenticação...");
+    } else {
+      setLoading(false, "");
+    }
+
     if (isHydrated && isAuthenticated && !hasAccess) {
       showToast(
         "Acesso negado: você não tem permissão para ver esta página.",
         "error",
       );
     }
-  }, [isHydrated, isAuthenticated, hasAccess, showToast]);
+    
+    // Cleanup loading state on unmount
+    return () => setLoading(false, "");
+  }, [isHydrated, isAuthenticated, hasAccess, showToast, setLoading]);
 
   // 1. Hydration Check: Don't do anything until we know the auth state
   if (!isHydrated) {
-    setLoading(true, "Validando autenticação...");
+    return null; // Return null while loading, useEffect handles the loader
   }
 
   // 2. Authentication Check: If not logged in, bounce to login
   if (!isAuthenticated) {
-    setLoading(false, "");
     return <Navigate to="/login" state={{ from: location }} replace />;
   }
 
   // 3. Authorization Check: If specific groups are required
   if (!hasAccess) {
-    setLoading(false, "");
     return <Navigate to="/dashboard" replace />;
   }
 

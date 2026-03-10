@@ -112,7 +112,7 @@ class AuthServer {
   public async validateMsToken(token: string): Promise<MSAuthResponse> {
     try {
       const response = await apiClient.post<MSAuthResponse>(
-        "/microsoft/validate",
+        "/o/microsoft/validate",
         { token },
         {
           baseURL: "",

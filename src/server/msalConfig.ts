@@ -56,13 +56,6 @@ export const loginRequest = {
   scopes: ["User.Read", "openid", "profile", "email"],
 };
 
-/**
- * Add here the endpoints and scopes when obtaining an access token for a web API.
- */
-export const graphConfig = {
-  graphMeEndpoint: "https://graph.microsoft.com/v1.0/me",
-};
-
 // Create a single instance of the PublicClientApplication
 export const msalInstance = new PublicClientApplication(msalConfig);
 
@@ -70,6 +63,7 @@ export const msalInstance = new PublicClientApplication(msalConfig);
 export const initializeMsal = async () => {
   try {
     await msalInstance.initialize();
+    await msalInstance.handleRedirectPromise({ navigateToLoginRequestUrl: false });
     console.log("MSAL Initialized.");
   } catch (error) {
     console.error("MSAL initialization failed:", error);

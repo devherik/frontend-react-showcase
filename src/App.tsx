@@ -23,7 +23,12 @@ function App() {
 
     const init = async () => {
       setLoading(true, "Iniciando aplicação.");
-      await useAuthStore.getState().hydrate();
+
+      const isRedirectRoute = window.location.pathname === "/redirect";
+      if (!isRedirectRoute) {
+        await useAuthStore.getState().hydrate();
+      }
+
       await useAppStore.getState().initTheme();
       setLoading(false, "");
     };

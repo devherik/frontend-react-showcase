@@ -1,8 +1,6 @@
 import { useState } from "react";
 import { loginRequest, msalInstance } from "../server/msalConfig";
-import { useAuthStore } from "../stores/useAuthStore";
 import { useAppStore } from "../stores/useAppStore";
-import { useNavigate } from "react-router-dom";
 
 /**
  * Custom hook to handle Microsoft Login flow.
@@ -11,52 +9,29 @@ import { useNavigate } from "react-router-dom";
  * backend authentication call.
  */
 export const useMicrosoftLogin = () => {
-  const loginWithMicrosoft = useAuthStore((state) => state.loginWithMicrosoft);
   const showToast = useAppStore((state) => state.showToast);
-
-  const navigate = useNavigate();
 
   const [isMsLoading, setIsMsLoading] = useState(false);
 
   const handleMicrosoftLogin = async () => {
     setIsMsLoading(true);
     try {
-      // 1. Trigger MSAL login popup
-      console.log("Iniciando login com Microsoft...");
-      const loginResponse = await msalInstance.loginPopup(loginRequest);
-
-      if (loginResponse && loginResponse.accessToken) {
-        // 2. Send MSAL access token to our backend
-        await loginWithMicrosoft(loginResponse.accessToken).then(() => {
-          showToast("Login com Microsoft bem-sucedido!", "success");
-          navigate("/dashboard");
-        });
-      } else {
-        throw new Error("Não foi possível obter o token do Microsoft.");
-      }
+      // Trigger MSAL login redirect
+      console.log("Iniciando login com Microsoft via redirecionamento...");
+      await msalInstance.loginRedirect(loginRequest);
+      // The page will redirect, so any code here will not execute on success.
     } catch (error: unknown) {
       console.error("Microsoft login error:", error);
+      setIsMsLoading(false);
 
-      // Handle MSAL specific errors (like user closing the popup)
-      if (
-        error instanceof Error &&
-        "name" in error &&
-        "errorCode" in error &&
-        error.name === "BrowserAuthError" &&
-        (error as unknown as { errorCode: string }).errorCode ===
-          "user_cancelled"
-      ) {
-        showToast("Login cancelado pelo usuário.", "info");
-      } else if (error instanceof Error) {
+      if (error instanceof Error) {
         showToast(
-          error.message || "Erro ao fazer login com Microsoft.",
+          error.message || "Erro ao iniciar login com Microsoft.",
           "error",
         );
       } else {
-        showToast("Erro ao fazer login com Microsoft.", "error");
+        showToast("Erro ao iniciar login com Microsoft.", "error");
       }
-    } finally {
-      setIsMsLoading(false);
     }
   };
 
