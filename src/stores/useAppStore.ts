@@ -3,7 +3,8 @@ import { persist, createJSONStorage } from "zustand/middleware";
 import type { AppSettings } from "@/schemas/schemas";
 
 export type AppTheme = AppSettings["theme"];
-type ToastType = "success" | "error" | "info" | "warning";
+export type AuthType = AppSettings["authType"];
+export type ToastType = "success" | "error" | "info" | "warning";
 
 interface ToastState {
   message: string;
@@ -14,6 +15,7 @@ interface ToastState {
 interface AppState {
   theme: AppTheme;
   toast: ToastState;
+  authType: AuthType;
   isLoading: boolean;
   loadingMessage: string;
   setTheme: (theme: AppTheme) => void;
@@ -45,6 +47,7 @@ const initialState = {
   theme: "system" as AppTheme,
   isLoading: false,
   loadingMessage: "",
+  authType: (import.meta.env.VITE_AUTH_TYPE as AuthType) || "all",
 };
 
 export const useAppStore = create<AppState>()(

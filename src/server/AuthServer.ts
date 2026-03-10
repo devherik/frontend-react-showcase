@@ -1,11 +1,11 @@
 import apiClient, { type ApiError } from "./apiClient";
 
-import type { Colaborador, MSAuthResponse } from "../schemas/schemas";
+import type { Colaborador, MSAuthResponse, Response } from "../schemas/schemas";
 
 class AuthServer {
   static instance: AuthServer;
 
-  private constructor() { }
+  private constructor() {}
 
   public static getInstance(): AuthServer {
     if (!AuthServer.instance) {
@@ -27,18 +27,14 @@ class AuthServer {
       formData.append("username", username);
       formData.append("password", password);
       formData.append("grant_type", "password");
-      
-      const response = await apiClient.post(
-        "/o/token",
-        formData,
-        {
-          baseURL: "",
-          headers: {
-            "Content-Type": "application/x-www-form-urlencoded",
-            Accept: "application/json",
-          },
+
+      const response = await apiClient.post("/o/token", formData, {
+        baseURL: "",
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded",
+          Accept: "application/json",
         },
-      );
+      });
 
       if (response.status !== 200) {
         throw new Error("Failed to authenticate");
@@ -85,6 +81,27 @@ class AuthServer {
     }
   }
 
+  public async validateCpfCnpj(cpfCnpj: string): Promise<boolean> {
+    try {
+      const response = await apiClient.post<Response>(
+        "/users/is-admin",
+        { cpf_cnpj: cpfCnpj },
+        {
+          baseURL: "",
+          headers: {
+            "Content-Type": "application/json",
+            Accept: "application/json",
+          },
+        },
+      );
+      return response.data.data.is_admin as boolean;
+    } catch (error) {
+      const apiError = error as ApiError;
+      console.error("Error validating CPF/CNPJ:", apiError);
+      throw apiError;
+    }
+  }
+
   public async validateMsToken(token: string): Promise<MSAuthResponse> {
     try {
       const response = await apiClient.post<MSAuthResponse>(
@@ -96,7 +113,7 @@ class AuthServer {
             "Content-Type": "application/json",
             Accept: "application/json",
           },
-        }
+        },
       );
       return response.data;
     } catch (error) {
