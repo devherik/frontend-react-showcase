@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
-import type { AppSettings } from "@/schemas/schemas";
+import type { AppSettings } from "../schemas/schemas";
 
 export type AppTheme = AppSettings["theme"];
 export type AuthType = AppSettings["authType"];
