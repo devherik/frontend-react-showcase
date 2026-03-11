@@ -1,6 +1,11 @@
 import apiClient, { type ApiError } from "./apiClient";
 
-import type { Colaborador, MSAuthResponse, Response } from "../schemas/schemas";
+import type { Colaborador, MSAuthResponse } from "../schemas/schemas";
+import {
+  ColaboradorSchema,
+  IsAdminResponseSchema,
+  MSAuthResponseSchema,
+} from "../schemas/schemas";
 
 class AuthServer {
   static instance: AuthServer;
@@ -55,7 +60,9 @@ class AuthServer {
           Accept: "application/json",
         },
       });
-      return response.data;
+      // Validate the response shape at the infrastructure boundary.
+      // A ZodError here means the backend contract changed — fail fast.
+      return ColaboradorSchema.parse(response.data);
     } catch (error) {
       const apiError = error as ApiError;
       console.error("Error fetching user:", apiError);
@@ -83,19 +90,21 @@ class AuthServer {
 
   public async validateCpfCnpj(cpfCnpj: string): Promise<boolean> {
     try {
-      const response = await apiClient.post<Response>(
+      const response = await apiClient.post(
         "/users/is-admin",
-        null, // No body for this endpoint
+        null,
         {
           baseURL: "",
-          params: { cpf_cnpj: cpfCnpj }, // Query params here, not in body
+          params: { cpf_cnpj: cpfCnpj },
           headers: {
             "Content-Type": "application/json",
             Accept: "application/json",
           },
         },
       );
-      return response.data.data.is_admin as boolean;
+      // Parse with the narrow schema — is_admin is fully typed as boolean.
+      const parsed = IsAdminResponseSchema.parse(response.data);
+      return parsed.data.is_admin;
     } catch (error) {
       const apiError = error as ApiError;
       console.error("Error validating CPF/CNPJ:", apiError);
@@ -116,7 +125,7 @@ class AuthServer {
           },
         },
       );
-      return response.data;
+      return MSAuthResponseSchema.parse(response.data);
     } catch (error) {
       const apiError = error as ApiError;
       console.error("Error validating Microsoft token:", apiError);

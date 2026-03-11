@@ -1,19 +1,19 @@
 import { z } from "zod";
 
 export const ColaboradorSchema = z.object({
-  id: z.string(),
+  id: z.number(),
   username: z.string(),
   email: z.string(),
-  manager: z.boolean(),
+  manager: z.boolean().nullable(),
   full_name: z.string(),
-  first_name: z.string(),
-  last_name: z.string(),
+  first_name: z.string().nullable(),
+  last_name: z.string().nullable(),
   unit: z.string().nullable(),
   job: z.string().nullable(),
   branche: z.string().nullable(),
   cpf_cnpj: z.string().nullable(),
   registration_number: z.string().nullable(),
-  profile_picture_url: z.string().optional(),
+  profile_picture_url: z.string().nullable(),
 });
 
 export const MSAuthResponseSchema = z.object({
@@ -34,7 +34,7 @@ export const ResponseSchema = z.object({
   code: z.number(),
   status: z.string(),
   message: z.string(),
-  data: z.any().optional(),
+  data: z.unknown(),
 });
 
 export const appSettingsSchema = z.object({
@@ -43,8 +43,16 @@ export const appSettingsSchema = z.object({
   authType: z.enum(["all", "cpfcnpj"]).default("all"),
 });
 
+export const IsAdminResponseSchema = z.object({
+  code: z.number(),
+  status: z.string(),
+  message: z.string(),
+  data: z.object({ is_admin: z.boolean() }),
+});
+
 export type Colaborador = z.infer<typeof ColaboradorSchema>;
 export type MSAuthResponse = z.infer<typeof MSAuthResponseSchema>;
 export type LoginCredentials = z.infer<typeof LoginCredentialsSchema>;
 export type Response = z.infer<typeof ResponseSchema>;
+export type IsAdminResponse = z.infer<typeof IsAdminResponseSchema>;
 export type AppSettings = z.infer<typeof appSettingsSchema>;
