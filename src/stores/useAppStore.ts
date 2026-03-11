@@ -20,7 +20,7 @@ interface AppState {
   loadingMessage: string;
   setTheme: (theme: AppTheme) => void;
   initTheme: () => void;
-  showToast: (message: string, type: ToastType) => void;
+  showToast: (message: string, type: ToastType, duration?: number) => void;
   hideToast: () => void;
   setLoading: (isLoading: boolean, loadingMessage: string) => void;
 }
