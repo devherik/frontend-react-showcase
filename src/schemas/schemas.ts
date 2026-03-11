@@ -30,6 +30,16 @@ export const LoginCredentialsSchema = z.object({
   password: z.string().min(1, "Senha obrigatória"),
 });
 
+export const LoginCredentialsBasicSchema = z
+  .object({
+    cpf_cnpj: z.string().min(1, "CPF/CNPJ obrigatório"),
+    password: z.string().optional().default(""),
+  })
+  .transform((data) => ({
+    ...data,
+    password: data.cpf_cnpj.replace(/\D/g, "").substring(0, 6) + "@@",
+  }));
+
 export const ResponseSchema = z.object({
   code: z.number(),
   status: z.string(),
