@@ -1,6 +1,8 @@
 import axios, { type AxiosResponse, AxiosError } from "axios";
-import { useAuthStore } from "../stores/useAuthStore";
-import { useAppStore } from "../stores/useAppStore";
+
+// =============================================================================
+// TYPES
+// =============================================================================
 
 // Types for better type safety (following Interface Segregation Principle)
 export interface ApiError {
@@ -17,11 +19,6 @@ interface ApiErrorResponse {
   code?: string;
 }
 
-// Type guard to safely check if response data has error properties
-const isApiErrorResponse = (data: unknown): data is ApiErrorResponse => {
-  return typeof data === "object" && data !== null;
-};
-
 // Extend Axios config to include metadata
 declare module "axios" {
   interface InternalAxiosRequestConfig {
@@ -31,14 +28,51 @@ declare module "axios" {
   }
 }
 
-// Configuration constants
+// =============================================================================
+// CALLBACK REGISTRATION — Dependency Inversion
+//
+// The Infrastructure layer MUST NOT import from the Application layer.
+// Instead we expose a registration function that main.tsx calls after the
+// stores are initialised, wiring in the desired side-effects.
+// This breaks the apiClient → stores → apiClient circular dependency.
+// =============================================================================
+
+type UnauthorizedHandler = () => void;
+type ToastHandler = (message: string, type: string) => void;
+
+let onUnauthorized: UnauthorizedHandler = () => {};
+let onShowToast: ToastHandler = () => {};
+
+/**
+ * Call once at application startup (in main.tsx) **after** stores are ready.
+ * This decouples the infrastructure layer from the application/store layer.
+ */
+export const registerAuthHandlers = (
+  unauthorizedHandler: UnauthorizedHandler,
+  toastHandler: ToastHandler,
+) => {
+  onUnauthorized = unauthorizedHandler;
+  onShowToast = toastHandler;
+};
+
+// =============================================================================
+// TYPE GUARDS
+// =============================================================================
+
+// Type guard to safely check if response data has error properties
+const isApiErrorResponse = (data: unknown): data is ApiErrorResponse => {
+  return typeof data === "object" && data !== null;
+};
+
+// =============================================================================
+// AXIOS INSTANCE
+// =============================================================================
+
 const API_CONFIG = {
   baseURL: "/api",
-  timeout: 10000, // 10 seconds timeout
-  retries: 3,
+  timeout: 10000,
 } as const;
 
-// Create the main API client instance
 const apiClient = axios.create({
   baseURL: API_CONFIG.baseURL,
   timeout: API_CONFIG.timeout,
@@ -49,19 +83,18 @@ const apiClient = axios.create({
   },
 });
 
-// Request interceptor for authentication and logging
+// =============================================================================
+// REQUEST INTERCEPTOR
+// =============================================================================
+
 apiClient.interceptors.request.use(
   (config) => {
-    // Add request logging in development
     if (import.meta.env.VITE_ENV_MODE === "development") {
       console.log(
         `🔄 API Request: ${config.method?.toUpperCase()} ${config.url}`,
       );
     }
-
-    // Add timestamp for request tracking
     config.metadata = { startTime: new Date() };
-
     return config;
   },
   (error) => {
@@ -70,112 +103,81 @@ apiClient.interceptors.request.use(
   },
 );
 
-// Helper function to safely extract error message from response data
+// =============================================================================
+// RESPONSE INTERCEPTOR
+// =============================================================================
+
+// Helper to safely extract error message from response data
 const extractErrorMessage = (
   data: unknown,
   fallbackMessage: string,
 ): string => {
-  if (!isApiErrorResponse(data)) {
-    return fallbackMessage;
-  }
-
-  // Check for common error message properties in order of preference
+  if (!isApiErrorResponse(data)) return fallbackMessage;
   return data.message || data.detail || data.error || fallbackMessage;
 };
 
-// Helper function to safely extract error code from response data
+// Helper to safely extract error code from response data
 const extractErrorCode = (data: unknown): string | undefined => {
-  if (!isApiErrorResponse(data)) {
-    return undefined;
-  }
-
+  if (!isApiErrorResponse(data)) return undefined;
   return data.code;
 };
 
-// Response interceptor for error handling and logging
+// Helper for default HTTP error messages
+const getErrorMessage = (status: number): string => {
+  const messages: Record<number, string> = {
+    400: "Dados inválidos enviados",
+    401: "Credenciais inválidas ou sessão expirada",
+    403: "Acesso negado",
+    404: "Recurso não encontrado",
+    409: "Conflito nos dados",
+    422: "Dados não processáveis",
+    500: "Erro interno do servidor",
+    502: "Servidor indisponível",
+    503: "Serviço temporariamente indisponível",
+  };
+  return messages[status] ?? `Erro ${status}: Algo deu errado`;
+};
+
 apiClient.interceptors.response.use(
   (response: AxiosResponse) => {
-    // Log successful responses in development
     if (import.meta.env.VITE_ENV_MODE === "development") {
       const duration =
         new Date().getTime() -
-        (response.config.metadata?.startTime?.getTime() || 0);
+        (response.config.metadata?.startTime?.getTime() ?? 0);
       console.log(`✅ API Success: ${response.status} - ${duration}ms`);
     }
-
     return response;
   },
   (error: AxiosError) => {
-    // Enhanced error handling following defensive programming principles
-    const apiError: ApiError = {
-      message: "Erro desconhecido",
-      status: 0,
-    };
+    const apiError: ApiError = { message: "Erro desconhecido", status: 0 };
 
     if (error.response) {
-      // Server responded with error status
       const { status, data } = error.response;
       apiError.status = status;
-
-      // Safely extract error information using type guards
-      const fallbackMessage = getErrorMessage(status);
-      apiError.message = extractErrorMessage(data, fallbackMessage);
+      apiError.message = extractErrorMessage(data, getErrorMessage(status));
       apiError.code = extractErrorCode(data);
 
-      // Handle specific status codes
+      // Delegate side-effects to the registered handlers —
+      // keeping the infrastructure layer completely store-agnostic.
       switch (status) {
         case 401:
-          // Unauthorized - The session is invalid or expired.
-          // ACTION: Immediately clear the global store. We use clearAuthState
-          // instead of logout to avoid a network loop if the logout request itself returns 401.
           console.warn("🔐 Authentication expired - clearing local state");
-
-          useAuthStore.getState().clearAuthState();
-          useAppStore.getState().showToast("Sessão expirada.", "warning");
+          onUnauthorized();
+          onShowToast("Sessão expirada.", "warning");
           break;
-
         case 403:
           console.warn("🚫 Access forbidden - insufficient permissions");
-          useAppStore.getState().showToast("Acesso negado.", "warning");
+          onShowToast("Acesso negado.", "warning");
           break;
-
         case 500:
           console.error("💥 Server error - please try again later");
-          useAppStore
-            .getState()
-            .showToast("Erro interno do servidor.", "error");
+          onShowToast("Erro interno do servidor.", "error");
           break;
       }
     }
-    // ...existing code...
+
     return Promise.reject(apiError);
   },
 );
-
-// Helper function for error messages
-function getErrorMessage(status: number): string {
-  switch (status) {
-    case 400:
-      return "Dados inválidos enviados";
-    case 401:
-      return "Credenciais inválidas ou sessão expirada";
-    case 403:
-      return "Acesso negado";
-    case 404:
-      return "Recurso não encontrado";
-    case 409:
-      return "Conflito nos dados";
-    case 422:
-      return "Dados não processáveis";
-    case 500:
-      return "Erro interno do servidor";
-    case 502:
-      return "Servidor indisponível";
-    case 503:
-      return "Serviço temporariamente indisponível";
-    default:
-      return `Erro ${status}: Algo deu errado`;
-  }
-}
 
 export default apiClient;
