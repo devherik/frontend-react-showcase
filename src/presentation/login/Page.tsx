@@ -13,40 +13,35 @@ import { LoginCredentialsSchema } from "../../schemas/schemas";
 import msLogo from "../../assets/icons/microsoft.png";
 
 import { useAuthStore } from "../../stores/useAuthStore";
-
-import { useMicrosoftLogin } from "../../hooks/useMicrosoftLogin";
 import { useAppStore } from "../../stores/useAppStore";
+import { useMicrosoftLogin } from "../../hooks/useMicrosoftLogin";
+import { useAdminCheck } from "../../hooks/useAdminCheck";
 
 export default function LoginPage() {
-  const { login, isAuthenticated, isUserAdmin } = useAuthStore();
+  const { login, isAuthenticated } = useAuthStore();
   const showToast = useAppStore((state) => state.showToast);
   const authType = useAppStore((state) => state.authType);
   const isHydrated = useAuthStore((state) => state.isHydrated);
-
-  const { handleMicrosoftLogin, isMsLoading } = useMicrosoftLogin();
   const setLoading = useAppStore((state) => state.setLoading);
 
+  const { handleMicrosoftLogin, isMsLoading } = useMicrosoftLogin();
+
+  // Extracted from useAuthStore — admin check is ephemeral UI state, not global session state.
+  const { isAdmin, checkAdmin } = useAdminCheck();
+
   const [validating, setValidating] = useState(false);
-  const [isAdmin, setIsAdmin] = useState(false);
   const [credentials, setCredentials] = useState<LoginCredentials>({
     cpf_cnpj: "",
     password: "",
   });
 
+  // Debounce the admin check to avoid firing an API call on every keystroke.
   useEffect(() => {
-    const checkAdminStatus = async () => {
-      const lenCpfCnpj = credentials.cpf_cnpj.replace(/\D/g, ""); // Remove non-digit characters
-      if (lenCpfCnpj.length < 11) {
-        setIsAdmin(false);
-        return;
-      }
-      const isAdmin = await isUserAdmin(lenCpfCnpj);
-      setIsAdmin(isAdmin);
-    };
-
-    checkAdminStatus();
-  }, [credentials.cpf_cnpj, credentials.password, isUserAdmin]);
-
+    const timer = setTimeout(() => {
+      checkAdmin(credentials.cpf_cnpj);
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [credentials.cpf_cnpj, checkAdmin]);
 
   useEffect(() => {
     if (!isHydrated) {
@@ -90,10 +85,6 @@ export default function LoginPage() {
       showToast("Tivemos um problema inesperado.", "error");
       setValidating(false);
     }
-  };
-
-  const handleMicrosoftLoginClick = async () => {
-    await handleMicrosoftLogin();
   };
 
   if (isAuthenticated) {
@@ -140,7 +131,7 @@ export default function LoginPage() {
               <button
                 type="button"
                 className={style.btn}
-                onClick={handleMicrosoftLoginClick}
+                onClick={handleMicrosoftLogin}
                 disabled={isMsLoading}
               >
                 <img
@@ -160,3 +151,4 @@ export default function LoginPage() {
     </SlideInEffect>
   );
 }
+

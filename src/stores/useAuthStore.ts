@@ -100,8 +100,6 @@ interface AuthState {
    */
   logout: () => Promise<void>;
 
-  isUserAdmin: (cpfCnpj: string) => Promise<boolean>;
-
   /**
    * Synchronously clears all authentication state without making API calls.
    * Used for error scenarios (401) to prevent loops.
@@ -208,16 +206,6 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     } finally {
       // Always clear state, even if server logout fails
       get().clearAuthState();
-    }
-  },
-
-  isUserAdmin: async (cpfCnpj: string) => {
-    try {
-      const response = await AuthServer.validateCpfCnpj(cpfCnpj);
-      return response;
-    } catch (error) {
-      console.error("Error checking admin status:", error);
-      return false;
     }
   },
 
