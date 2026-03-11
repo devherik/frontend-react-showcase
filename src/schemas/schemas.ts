@@ -50,7 +50,7 @@ export const ResponseSchema = z.object({
 export const appSettingsSchema = z.object({
   theme: z.enum(["light", "dark", "system"]).default("light"),
   language: z.enum(["en", "es", "fr", "de", "zh"]).default("en"),
-  authType: z.enum(["all", "cpfcnpj"]).default("all"),
+  authType: z.enum(["basic", "full"]).default("basic"),
 });
 
 export const IsAdminResponseSchema = z.object({

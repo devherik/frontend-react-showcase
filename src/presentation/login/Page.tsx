@@ -8,24 +8,25 @@ import SlideInEffect from "../../animations/slide-in/SlideInEffect";
 import style from "./style.module.css";
 
 import type { LoginCredentials } from "../../schemas/schemas";
-import { LoginCredentialsSchema } from "../../schemas/schemas";
+import { LoginCredentialsSchema, LoginCredentialsBasicSchema } from "../../schemas/schemas";
 
 import msLogo from "../../assets/icons/microsoft.png";
 
 import { useAuthStore } from "../../stores/useAuthStore";
 import { useAppStore } from "../../stores/useAppStore";
+
 import { useMicrosoftLogin } from "../../hooks/useMicrosoftLogin";
 import { useAdminCheck } from "../../hooks/useAdminCheck";
+import { useAuthMethod } from "../../hooks/useAuthMethod";
 
 export default function LoginPage() {
   const { login, isAuthenticated } = useAuthStore();
   const showToast = useAppStore((state) => state.showToast);
-  const authType = useAppStore((state) => state.authType);
   const isHydrated = useAuthStore((state) => state.isHydrated);
   const setLoading = useAppStore((state) => state.setLoading);
 
   const { handleMicrosoftLogin, isMsLoading } = useMicrosoftLogin();
-
+  const { checkAuthMethod } = useAuthMethod();
   // Extracted from useAuthStore — admin check is ephemeral UI state, not global session state.
   const { isAdmin, checkAdmin } = useAdminCheck();
 
@@ -56,10 +57,12 @@ export default function LoginPage() {
   const handleLogin = async () => {
     setValidating(true);
     try {
-      LoginCredentialsSchema.parse(credentials);
+      // Choose the schema based on whether the user is admin or not.
+      const schema = isAdmin ? LoginCredentialsSchema : LoginCredentialsBasicSchema;
+      const parsed = schema.parse(credentials);
       await login({
-        cpf_cnpj: credentials.cpf_cnpj,
-        password: credentials.password,
+        cpf_cnpj: parsed.cpf_cnpj,
+        password: parsed.password,
       })
         .then(() => {
           showToast(`Bem vindo de volta!`, "success");
@@ -127,7 +130,7 @@ export default function LoginPage() {
             <button type="submit" className={style.btn} disabled={validating}>
               Entrar
             </button>
-            {authType === "all" && (
+            {checkAuthMethod("full") && (
               <button
                 type="button"
                 className={style.btn}
@@ -151,4 +154,3 @@ export default function LoginPage() {
     </SlideInEffect>
   );
 }
-
