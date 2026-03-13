@@ -69,7 +69,7 @@ export default function LoginPage() {
         })
         .catch((error) => {
           showToast(
-            error instanceof Error ? error.message : "Falha no login.",
+            error.message ? error.message : "Falha no login.",
             "error",
           );
         })
