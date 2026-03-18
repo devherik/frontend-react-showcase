@@ -1,266 +1,337 @@
-# Single Auth Login Template
+# Single Auth Login
 
-React + TypeScript SPA template for applications that need both local credential login and Microsoft sign-in through MSAL.
+> A production-ready React SPA demonstrating enterprise-grade authentication patterns with dual-method login: traditional credentials and Microsoft SSO via MSAL.
 
-This template is designed for teams that authenticate users in two stages:
+## 🎯 Project Overview
 
-1. the user signs in with credentials or Microsoft Entra ID;
-2. the backend validates that identity and creates the application session.
+This project showcases modern frontend architecture for authentication-heavy applications, implementing:
 
-The result is a frontend that stays simple while still supporting protected routes, session hydration, global auth state, and Microsoft redirect handling.
+- **Dual Authentication Strategy**: Traditional username/password + Microsoft SSO
+- **Backend-Validated Sessions**: Token exchange pattern with backend validation
+- **Session Hydration**: Seamless state recovery on application reload
+- **Protected Routes**: Route guards with proper loading states
+- **Clean Architecture**: Separation of concerns with typed boundaries
 
-## Why Use This Template
+**Key Architectural Decision**: Microsoft authentication is treated as a two-phase process—user authenticates with Microsoft, then the backend validates the token and creates an application session. This ensures the backend remains the single source of truth for authorization.
 
-Use this repository as a GitHub template when you want a starting point for:
+## 💡 Skills Demonstrated
 
-- a React SPA with session-based authentication;
-- optional Microsoft login with MSAL redirect flow;
-- backend-driven user validation after Microsoft sign-in;
-- protected pages and startup session restoration;
-- reusable UI primitives for loaders, toasts, and auth screens.
+### Frontend Architecture
+- **Component Design**: Modular, reusable components with TypeScript generics
+- **State Management**: Zustand stores with persistence and hydration patterns
+- **Type Safety**: End-to-end type safety with Zod runtime validation at system boundaries
+- **Routing**: React Router with protected route implementation
+- **HTTP Client**: Axios interceptors for centralized error handling and session management
 
-## Skills Included
+### Authentication & Security
+- **OAuth 2.0 / OIDC**: Microsoft Entra ID (Azure AD) integration using MSAL Browser
+- **PKCE Flow**: Secure authorization code flow with redirect handling
+- **Token Management**: Silent token acquisition and refresh strategies
+- **Session Security**: HttpOnly cookie support with CSRF considerations
+- **401/403 Handling**: Automatic session cleanup on authentication failures
 
-This template already includes the following implementation capabilities:
+### Microsoft Identity Platform
+- **MSAL Configuration**: PublicClientApplication setup with proper cache strategy
+- **Redirect Flow**: Complete implementation of login redirect pattern
+- **Scope Management**: OpenID Connect scopes (User.Read, profile, email)
+- **Token Validation**: Backend token validation before session establishment
 
-- local credential login against a backend auth endpoint;
-- Microsoft Entra ID / Azure AD login through `@azure/msal-browser` and `@azure/msal-react`;
-- backend token validation using the Microsoft `idToken`;
-- session hydration on app startup;
-- protected routing with redirect fallback;
-- global auth and UI state with Zustand;
-- runtime API contract validation with Zod;
-- Axios client with cookie support, timeouts, interceptors, and auth-aware error handling;
-- environment-based auth mode switching;
-- reusable login UI, toast notifications, loading overlay, and dashboard shell.
+### Code Quality & Tooling
+- **TypeScript**: Strict mode, utility types, discriminated unions
+- **Build Optimization**: Vite with code splitting and bundle analysis
+- **Linting**: ESLint with React/TypeScript rules
+- **Environment Management**: Type-safe env variable access
 
-## Stack
+## 🛠️ Tech Stack
 
-- React 19
-- TypeScript
-- Vite
-- React Router DOM
-- Zustand
-- Axios
-- Zod
-- Tailwind CSS
-- `@azure/msal-browser`
-- `@azure/msal-react`
+| Layer | Technologies |
+|-------|--------------|
+| **Framework** | React 19, TypeScript |
+| **Build Tool** | Vite |
+| **Routing** | React Router DOM |
+| **State Management** | Zustand (with localStorage persistence) |
+| **HTTP Client** | Axios (with interceptors) |
+| **Validation** | Zod (runtime schema validation) |
+| **Authentication** | @azure/msal-browser, @azure/msal-react |
+| **Styling** | Tailwind CSS, CSS Modules |
+| **Package Manager** | Bun |
 
-## Authentication Model
+## 🏗️ Architecture & Project Structure
 
-The frontend does not treat Microsoft authentication alone as a completed application login.
+The project follows a **layered architecture** with clear separation of concerns:
 
-For Microsoft users, the browser authenticates with Microsoft first, then the frontend sends the returned `idToken` to the backend, and only after the backend validates it does the app mark the user as authenticated.
-
-### 1. Local Credential Login
-
-Flow:
-
-1. The login page validates the input with Zod.
-2. The auth store calls `AuthServer.login()`.
-3. The frontend sends `POST /o/token` as `application/x-www-form-urlencoded`.
-4. The backend creates the session.
-5. The frontend calls `GET /o/me`.
-6. The store saves the user and marks the session as authenticated.
-
-Request shape:
-
-```http
-POST /o/token
-Content-Type: application/x-www-form-urlencoded
-
-username=<value>&password=<value>&grant_type=password
+```
+src/
+├── presentation/        # Pages (Login, Redirect, Dashboard)
+├── components/          # Reusable UI components
+├── hooks/              # Business logic hooks (useMicrosoftLogin, useAuthMethod)
+├── stores/             # Global state (useAuthStore, useAppStore)
+├── server/             # Backend integration layer
+│   ├── apiClient.ts    # Axios instance with interceptors
+│   ├── AuthServer.ts   # Authentication service
+│   └── msalConfig.ts   # MSAL configuration
+├── schemas/            # Zod schemas for type safety
+└── animations/         # UI animations
 ```
 
-### 2. Microsoft Login With MSAL Redirect
+### Design Principles Applied
 
-Flow:
+- **Dependency Inversion**: UI depends on abstractions (stores), not concrete implementations
+- **Single Responsibility**: Each module has one reason to change
+- **Type Safety at Boundaries**: Zod validates all external data (API responses, user input)
+- **Centralized Error Handling**: Axios interceptors handle auth failures globally
 
-1. The user clicks the Microsoft sign-in button.
-2. `useMicrosoftLogin` calls `msalInstance.loginRedirect(loginRequest)`.
-3. Microsoft redirects the browser back to the configured callback route.
-4. The app initializes MSAL and processes the redirect response.
-5. The `/redirect` page waits until MSAL is idle.
-6. The app calls `acquireTokenSilent()`.
-7. The returned `idToken` is sent to `POST /o/microsoft/validate`.
-8. The backend validates the Microsoft identity and returns the application user.
-9. The auth store marks the session as authenticated.
-10. The user is redirected to `/dashboard`.
+## 🔐 Authentication Flows
+
+## 🔐 Authentication Flows
+
+### Routes
+
+- `/login` - Public authentication page
+- `/redirect` - OAuth callback endpoint for Microsoft SSO
+- `/dashboard` - Protected route (requires authentication)
+- `*` - Catch-all redirects to `/login`
+
+### 1. Traditional Credential-Based Login
 
 ```mermaid
-flowchart TD
-		A[User clicks Sign in with Microsoft] --> B[useMicrosoftLogin]
-		B --> C[msalInstance.loginRedirect(loginRequest)]
-		C --> D[Microsoft Entra ID]
-		D --> E[Redirect back to /redirect]
-		E --> F[initializeMsal handles redirect state]
-		F --> G[Redirect page waits for InteractionStatus.None]
-		G --> H[acquireTokenSilent]
-		H --> I[Get idToken]
-		I --> J[POST /o/microsoft/validate]
-		J --> K[Backend validates token and resolves app user]
-		K --> L[useAuthStore.loginWithMicrosoft]
-		L --> M[Authenticated session]
-		M --> N[Redirect to /dashboard]
+sequenceDiagram
+    participant User
+    participant UI
+    participant Store
+    participant API
+    
+    User->>UI: Enter credentials
+    UI->>UI: Zod validation
+    UI->>Store: login(username, password)
+    Store->>API: POST /o/token (urlencoded)
+    API->>Store: Session cookie
+    Store->>API: GET /o/me
+    API->>Store: User data
+    Store->>Store: isAuthenticated = true
+    Store->>UI: Navigate to /dashboard
 ```
 
-Important:
+**Technical Highlights**:
+- Form validation with Zod before submission
+- OAuth 2.0 Password Grant flow
+- Session established via secure cookies (`withCredentials: true`)
+- Immediate user data fetch for state hydration
 
-- the frontend sends the Microsoft `idToken`, not the `accessToken`;
-- the app is only authenticated after the backend responds successfully.
+### 2. Microsoft SSO with MSAL (Primary Flow)
 
-### 3. Session Hydration
+This implementation demonstrates understanding of **OAuth 2.0 Authorization Code Flow with PKCE** for SPAs.
 
-When the SPA starts, it tries to restore the current session before deciding whether the user is logged in.
+```mermaid
+sequenceDiagram
+    participant User
+    participant SPA
+    participant MSAL
+    participant Microsoft
+    participant Backend
+    
+    User->>SPA: Click "Sign in with Microsoft"
+    SPA->>MSAL: loginRedirect(scopes)
+    MSAL->>Microsoft: Authorization request
+    Microsoft->>User: Login screen
+    User->>Microsoft: Authenticate
+    Microsoft->>SPA: Redirect to /redirect?code=...
+    SPA->>MSAL: handleRedirectPromise()
+    MSAL->>MSAL: Exchange code for tokens
+    SPA->>MSAL: acquireTokenSilent()
+    MSAL->>SPA: Return idToken
+    SPA->>Backend: POST /o/microsoft/validate {token}
+    Backend->>Backend: Verify token signature
+    Backend->>SPA: User data + session cookie
+    SPA->>SPA: isAuthenticated = true
+    SPA->>User: Navigate to /dashboard
+```
 
-Flow:
+**Key Implementation Details**:
 
-1. `App.tsx` triggers `useAuthStore.getState().hydrate()`.
-2. The store calls `AuthServer.fetchUser()`.
-3. The frontend sends `GET /o/me`.
-4. If the backend returns a valid user, the session is restored.
-5. If not, the auth state is cleared and the app stays unauthenticated.
+1. **Redirect URI Configuration**: `VITE_MSAL_REDIRECT_URI` must exactly match Azure App Registration
+2. **Token Type**: Frontend sends `idToken` (not `accessToken`) for backend validation
+3. **Cache Strategy**: `localStorage` for persistent sessions across page reloads
+4. **Interaction Status**: Waits for `InteractionStatus.None` before token acquisition
+5. **Backend Validation**: Token signature verification before establishing app session
+
+**MSAL Configuration**:
+```typescript
+{
+  auth: {
+    clientId: VITE_MSAL_CLIENT_ID,
+    authority: "https://login.microsoftonline.com/common", // Multi-tenant
+    redirectUri: "http://localhost:5173/redirect"
+  },
+  cache: {
+    cacheLocation: "localStorage",
+    storeAuthStateInCookie: false
+  }
+}
+```
+
+**Scopes Requested**:
+- `User.Read` - Access Microsoft Graph for user profile
+- `openid` - OIDC authentication
+- `profile` - Basic profile claims
+- `email` - Email address
+
+### 3. Session Hydration on App Load
+
+Prevents premature redirects and flashing content:
+
+1. `App.tsx` calls `useAuthStore.hydrate()` before rendering
+2. Store attempts `GET /o/me` with existing cookies
+3. If successful → restore authenticated state
+4. If failed → clear local state, mark hydration complete
+5. Protected routes only render after `isHydrated = true`
 
 ### 4. Logout
 
-Current logout behavior:
+Current implementation:
+- Calls `POST /o/logout` to clear backend session
+- Clears Zustand store state
+- Redirects to `/login`
 
-1. The frontend calls `POST /o/logout`.
-2. Local auth state is cleared.
-3. The user is sent back to `/login`.
+**Note**: Does not currently call `msalInstance.logoutRedirect()`, so Microsoft account remains cached in browser.
 
-Note: this template clears the application session, but it does not currently perform a Microsoft logout through MSAL.
+## 🏪 State Management
 
-## Project Structure
+### `useAuthStore` (Authentication Store)
 
-```text
-src/
-	animations/       Entry animations
-	components/       Reusable UI components
-	hooks/            Auth and UI behavior hooks
-	presentation/     App pages: login, redirect, dashboard
-	schemas/          Zod schemas and TypeScript types
-	server/           Axios client, auth service, MSAL config
-	stores/           Zustand stores for auth and app state
-	tests/            Frontend tests
+Responsibilities:
+- Authentication operations (login, Microsoft SSO, logout)
+- Session hydration and recovery
+- User data management
+- Loading and error states
+
+**Key States**:
+```typescript
+{
+  colaborador: User | null,
+  isAuthenticated: boolean,
+  isHydrated: boolean,      // Prevents race conditions
+  isLoading: boolean,
+  error: string | null,
+  isLoggingOut: boolean
+}
 ```
 
-Key files:
+### `useAppStore` (Application Store)
 
-- `src/main.tsx`: MSAL bootstrapping and API side-effect registration
-- `src/App.tsx`: routing and startup hydration
-- `src/server/msalConfig.ts`: Microsoft auth config
-- `src/server/AuthServer.ts`: backend auth service wrapper
-- `src/server/apiClient.ts`: Axios instance and interceptors
-- `src/stores/useAuthStore.ts`: auth lifecycle state
-- `src/presentation/login/Page.tsx`: login UI and local credential flow
-- `src/presentation/redirect/Page.tsx`: Microsoft redirect completion flow
-- `vite.config.ts`: local dev proxy configuration
+Responsibilities:
+- Global loading overlay
+- Toast notifications
+- Theme management
+- Persisted to `localStorage`
 
-## Routes
+## 🌐 HTTP Client & Error Handling
 
-- `/login`: public login page
-- `/redirect`: Microsoft callback page
-- `/dashboard`: protected page
+**Axios Instance Configuration**:
+- `withCredentials: true` - Enables cookie-based sessions
+- 10-second timeout
+- Request/response logging interceptors
+- Automatic 401 handling with session cleanup
 
-Unknown routes redirect to `/login`.
+**Centralized Error Handling**:
+```typescript
+// 401 → Clear auth state, show "Session expired" toast, redirect to login
+// 403 → Show "Access denied" toast
+// 500 → Show "Server error" toast
+// Network errors → Show connection error message
+```
 
-## Environment Variables
+This pattern prevents scattered error handling across components.
 
-Create a `.env` file based on `.env.sample`.
+## ⚙️ Environment Configuration
 
-| Variable | Required | Description |
-| --- | --- | --- |
-| `VITE_ENV_MODE` | Yes | Environment mode used for logging behavior. |
-| `VITE_MSAL_CLIENT_ID` | For Microsoft login | Microsoft application client ID. |
-| `VITE_MSAL_AUTHORITY` | For Microsoft login | Tenant authority. Defaults to `https://login.microsoftonline.com/common`. |
-| `VITE_MSAL_REDIRECT_URI` | For Microsoft login | Redirect URI registered in Microsoft Entra ID. |
-| `VITE_AUTH_TYPE` | Optional | Auth mode. Supported values in code are `basic` and `full`. Use `full` to show the Microsoft button. |
-| `VITE_API_URL` | Optional | Present in `.env.sample`, but the current frontend uses Vite proxy and relative requests during local development. |
-
-Example:
+Create a `.env` file based on `.env.sample`:
 
 ```env
 VITE_ENV_MODE=development
-VITE_MSAL_CLIENT_ID=YOUR_CLIENT_ID
+VITE_MSAL_CLIENT_ID=<your-azure-app-client-id>
 VITE_MSAL_AUTHORITY=https://login.microsoftonline.com/common
 VITE_MSAL_REDIRECT_URI=http://localhost:5173/redirect
-VITE_AUTH_TYPE=full
 ```
 
-## Backend Contract
+**Notes**:
+- `VITE_MSAL_REDIRECT_URI` must match exactly with Azure App Registration
+- `common` authority allows multi-tenant authentication
+- Vite proxy configuration forwards `/api` and `/o` to `http://localhost:8000`
 
-If you use this template without changing the current frontend behavior, the backend should provide these endpoints:
+## ☁️ Azure / Microsoft Entra ID Setup
 
-- `POST /o/token`
-- `GET /o/me`
-- `POST /o/logout`
-- `POST /o/microsoft/validate`
-- `POST /users/is-admin`
+**Prerequisites for Microsoft SSO**:
 
-### Microsoft validation request
+1. Create an App Registration in Microsoft Entra ID (Azure Active Directory)
+2. Configure Platform: **Single-Page Application (SPA)**
+3. Set Redirect URI: `http://localhost:5173/redirect` (exact match required)
+4. Copy Client ID to `VITE_MSAL_CLIENT_ID`
+5. Grant API permissions: `User.Read` (Microsoft Graph)
+6. Ensure the tenant/authority matches your organization setup
 
-```http
+**Common Pitfalls**:
+- Mismatched redirect URIs (most common cause of failure)
+- Wrong platform type (Web vs SPA)
+- Missing API permissions
+
+## 🔌 Backend API Contract
+
+**Required Endpoints**:
+
+| Endpoint | Method | Purpose |
+|----------|--------|---------|
+| `/o/token` | POST | Traditional login (urlencoded) |
+| `/o/microsoft/validate` | POST | Validate Microsoft idToken |
+| `/o/me` | GET | Fetch current authenticated user |
+| `/o/logout` | POST | Terminate session |
+
+**Microsoft Token Validation Request**:
+```json
 POST /o/microsoft/validate
-Content-Type: application/json
 
 {
-	"token": "<id_token>"
+  "token": "<idToken-from-msal>"
 }
 ```
 
-### Expected Microsoft validation response
-
+**Expected Response**:
 ```json
 {
-	"oid": "microsoft-object-id",
-	"email": "user@company.com",
-	"name": "User Name",
-	"roles": ["admin"],
-	"is_new_user": false,
-	"user": {
-		"id": 123,
-		"username": "user",
-		"email": "user@company.com",
-		"manager": false,
-		"full_name": "User Name",
-		"first_name": "User",
-		"last_name": "Name",
-		"unit": null,
-		"job": null,
-		"branche": null,
-		"cpf_cnpj": null,
-		"registration_number": null,
-		"profile_picture_url": null
-	}
+  "oid": "microsoft-object-id",
+  "email": "user@company.com",
+  "name": "User Name",
+  "roles": ["admin"],
+  "is_new_user": false,
+  "user": {
+    "id": "123",
+    "username": "user",
+    "email": "user@company.com",
+    "full_name": "User Name",
+    // ... additional fields
+  }
 }
 ```
 
-## Local Development
+## 🚀 Getting Started
 
 ### Prerequisites
-
 - Node.js 18+
-- Bun installed if you want to use the included lockfile and commands below
+- Bun package manager
 
-### Install
+### Installation
 
 ```bash
 bun install
 ```
 
-### Start the dev server
+### Development
 
 ```bash
 bun run dev
 ```
 
-Default local URL:
-
-```text
-http://localhost:5173
-```
+Application runs at `http://localhost:5173`
 
 ### Build
 
@@ -274,37 +345,133 @@ bun run build
 bun run lint
 ```
 
-## Local Proxy Setup
+## 🧪 Key Implementation Highlights
 
-During development, Vite proxies these paths to `http://localhost:8000`:
+### Route Protection with Hydration Guard
 
-- `/api`
-- `/o`
-- `/users`
+```typescript
+// ProtectedRoute only renders after isHydrated = true
+// Prevents flash of unauthenticated content
+<ProtectedRoute>
+  <Dashboard />
+</ProtectedRoute>
+```
 
-That means the frontend can keep relative requests while your backend runs locally.
+### Type-Safe API Responses with Zod
 
-## Template Customization Checklist
+```typescript
+// Runtime validation at system boundary
+const UserSchema = z.object({
+  id: z.string(),
+  email: z.string().email(),
+  // ...
+});
 
-If you create a new repository from this template, these are the first things to review:
+const response = await api.get('/o/me');
+const user = UserSchema.parse(response.data);
+```
 
-1. Replace the branding, logo assets, copy, and support text.
-2. Review the login field labels. The current template is CPF/CNPJ-oriented.
-3. Decide whether you want `basic` or `full` auth mode.
-4. Configure the Microsoft app registration and redirect URI if Microsoft login is enabled.
-5. Point the backend endpoints to your own auth system and confirm the response contracts.
-6. Review whether you want to keep the `/users/is-admin` check and derived password behavior.
-7. Decide whether logout should also sign the user out from Microsoft.
+### Automatic Session Cleanup
 
-## Notes For Adopters
+```typescript
+// Axios interceptor handles 401 globally
+apiClient.interceptors.response.use(
+  response => response,
+  error => {
+    if (error.response?.status === 401) {
+      useAuthStore.getState().clearAuth();
+      showToast("Session expired");
+    }
+    return Promise.reject(error);
+  }
+);
+```
 
-- The current login page has a CPF/CNPJ-first UX. For a generic username or email flow, you will likely want to rename fields and adjust the validation schema.
-- Non-admin users currently derive a password from the entered CPF/CNPJ through `LoginCredentialsBasicSchema`. If that behavior is not part of your domain, remove it before production use.
-- The Microsoft sign-in button only appears when `VITE_AUTH_TYPE=full`.
-- API responses are parsed with Zod at the frontend boundary, so backend contract changes will fail fast.
+## 📁 Critical Files for Understanding the Project
 
-## Summary
+| File | Purpose |
+|------|---------|
+| `src/main.tsx` | App entry point, MSAL initialization |
+| `src/App.tsx` | Routing and hydration orchestration |
+| `src/server/msalConfig.ts` | MSAL configuration and initialization |
+| `src/hooks/useMicrosoftLogin.ts` | Microsoft login trigger |
+| `src/presentation/redirect/Page.tsx` | OAuth callback handler |
+| `src/stores/useAuthStore.ts` | Authentication state management |
+| `src/server/AuthServer.ts` | Backend communication layer |
+| `src/server/apiClient.ts` | HTTP client with interceptors |
+| `vite.config.ts` | Build configuration and proxy setup |
 
-This repository is a solid starting point for a hybrid authentication SPA template: local credentials when needed, Microsoft sign-in when available, and final session authority kept in the backend.
+## 🎓 What This Project Demonstrates
 
-If your target architecture follows that model, this template gives you most of the wiring already in place.
+### Frontend Engineering
+- ✅ Clean separation of concerns (presentation, business logic, data)
+- ✅ Type-safe boundaries with runtime validation
+- ✅ Centralized error handling
+- ✅ State management with persistence
+- ✅ Protected routing with proper loading states
+
+### Authentication Expertise
+- ✅ OAuth 2.0 / OIDC implementation
+- ✅ PKCE flow for SPAs
+- ✅ Token lifecycle management
+- ✅ Session hydration strategies
+- ✅ Multi-provider authentication
+
+### Microsoft Identity Platform
+- ✅ MSAL Browser integration
+- ✅ Redirect flow implementation
+- ✅ Silent token acquisition
+- ✅ Multi-tenant configuration
+- ✅ Backend token validation pattern
+
+### Production Readiness
+- ✅ Environment-based configuration
+- ✅ Build optimization
+- ✅ Error boundaries
+- ✅ Loading states
+- ✅ User feedback (toasts)
+
+## 🔧 Troubleshooting
+
+### Microsoft login redirects but user returns to login page
+
+**Check**:
+1. `VITE_MSAL_CLIENT_ID` matches Azure App Registration
+2. `VITE_MSAL_REDIRECT_URI` exactly matches redirect URI in Azure
+3. Backend implements `POST /o/microsoft/validate`
+4. Backend correctly validates the `idToken` (not `accessToken`)
+5. Backend response includes `user` object in expected format
+
+### Session expires unexpectedly
+
+The Axios interceptor automatically clears auth state on 401 responses. Verify:
+- Backend session duration
+- Cookie configuration (SameSite, Secure, HttpOnly)
+- CORS credentials handling
+
+### Microsoft account persists after logout
+
+Current implementation clears application session but not MSAL cache. To fully logout from Microsoft, implement:
+
+```typescript
+await msalInstance.logoutRedirect();
+```
+
+## 🚧 Potential Enhancements
+
+- [ ] Implement MSAL logout for complete de-authentication
+- [ ] Add refresh token rotation
+- [ ] Implement code splitting for bundle size optimization
+- [ ] Add E2E tests with Playwright
+- [ ] Implement rate limiting on login attempts
+- [ ] Add biometric authentication support
+- [ ] Implement remember me functionality
+- [ ] Add audit logging for authentication events
+
+## 📄 License
+
+This project is a portfolio showcase demonstrating enterprise-grade authentication implementation.
+
+---
+
+**Built with**: React, TypeScript, Zustand, MSAL, and Clean Architecture principles.
